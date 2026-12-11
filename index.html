@@ -251,18 +251,9 @@
           <span class="text-[11px] text-slate-400">Datos generales del pedido</span>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <!-- Columna 1: TIENDA -->
-          <div class="space-y-1.5">
-            <label for="f-tienda" class="block text-xs font-semibold text-slate-300">
-              Tienda Emisora
-            </label>
-            <textarea id="f-tienda" rows="2" placeholder="Ej. Atlántico · C.C. Atlántico Vecindario"
-              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 px-3 py-2 text-sm text-white placeholder-slate-600 transition"></textarea>
-          </div>
-
-          <!-- Columna 2: NÚMERO DE FACTURA -->
-          <div class="space-y-1.5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- NÚMERO DE FACTURA / CÓDIGO DE OPERACIÓN -->
+          <div class="lg:col-span-5 space-y-1.5">
             <label for="f-factura" class="block text-xs font-semibold text-slate-300 flex items-center justify-between">
               <span>Número de Factura / Op. <span class="text-red-400">*</span></span>
               <span id="factura-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">REQUERIDO</span>
@@ -273,22 +264,22 @@
             <!-- Recorte visual aislado de Factura -->
             <div id="invoice-crop-preview-box" class="hidden pt-1">
               <p class="text-[10px] text-slate-500 mb-1">Recorte original (Factura / Op.):</p>
-              <canvas id="invoice-crop-canvas" class="w-full h-12 object-contain rounded bg-white/95 border border-slate-700"></canvas>
+              <canvas id="invoice-crop-canvas" class="w-full h-20 object-contain rounded bg-white/95 border border-slate-700"></canvas>
             </div>
           </div>
 
-          <!-- Columna 3: FECHA, FRANJA HORARIA Y TIPO DE SERVICIO -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-1 gap-2.5 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+          <!-- FECHA, FRANJA HORARIA Y TIPO DE SERVICIO -->
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
             <div>
               <label for="f-fecha" class="block text-[11px] font-semibold text-slate-400 uppercase">Fecha Prevista</label>
               <input id="f-fecha" type="date"
-                class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-1.5 text-sm text-white font-mono" />
+                class="mt-1.5 w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-2 text-sm text-white font-mono" />
             </div>
 
             <div>
               <label for="f-franja" class="block text-[11px] font-semibold text-slate-400 uppercase">Franja Horaria</label>
               <select id="f-franja"
-                class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-1.5 text-sm text-white">
+                class="mt-1.5 w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-2 text-sm text-white">
                 <option value="">-- Sin determinar --</option>
                 <option value="09:00 - 15:00 (MAÑANA)">09:00 - 15:00 (MAÑANA)</option>
                 <option value="15:00 - 20:00 (TARDE)">15:00 - 20:00 (TARDE)</option>
@@ -299,7 +290,7 @@
             <div>
               <label for="f-tipo-operacion" class="block text-[11px] font-semibold text-slate-400 uppercase">Tipo de Servicio</label>
               <select id="f-tipo-operacion"
-                class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-1.5 text-sm text-white">
+                class="mt-1.5 w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-2 text-sm text-white">
                 <option value="">-- Sin determinar --</option>
                 <option value="STANDARD">STANDARD</option>
                 <option value="EXPRESS">EXPRESS</option>
@@ -430,13 +421,22 @@
             <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
               <span class="w-6 h-6 rounded-lg bg-slate-800 text-sky-400 flex items-center justify-center text-xs font-mono">C</span>
               Tabla de Servicios
+              <span class="text-[10px] font-mono bg-sky-500/10 text-sky-300 px-2 py-0.5 rounded border border-sky-500/20">
+                OCR AISLADO
+              </span>
             </h2>
-            <p class="text-xs text-slate-400 mt-0.5">Desglose de Entrega, Recogida (RAEE) y Plan Renove.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Desglose aislado de Entrega (múltiples líneas), Recogida (RAEE) y Plan Renove.</p>
           </div>
 
           <button id="btn-add-entrega" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
             + Añadir Línea de Entrega
           </button>
+        </div>
+
+        <!-- Recorte visual aislado de la Tabla de Servicios -->
+        <div id="services-crop-preview-box" class="hidden bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
+          <p class="text-[10px] text-slate-500 mb-1">Recorte original aislado (Tabla de Servicios):</p>
+          <canvas id="services-crop-canvas" class="w-full max-h-32 object-contain rounded bg-white/95 border border-slate-700"></canvas>
         </div>
 
         <!-- Lista dinámica de filas ENTREGA -->
@@ -567,7 +567,6 @@
 
       invoiceAlert: document.getElementById('invoice-alert'),
       facturaBadge: document.getElementById('factura-badge'),
-      fTienda: document.getElementById('f-tienda'),
       fFactura: document.getElementById('f-factura'),
       invoiceCropPreviewBox: document.getElementById('invoice-crop-preview-box'),
       invoiceCropCanvas: document.getElementById('invoice-crop-canvas'),
@@ -592,6 +591,8 @@
       locationCropCanvas: document.getElementById('location-crop-canvas'),
 
       entregasContainer: document.getElementById('entregas-container'),
+      servicesCropPreviewBox: document.getElementById('services-crop-preview-box'),
+      servicesCropCanvas: document.getElementById('services-crop-canvas'),
       btnAddEntrega: document.getElementById('btn-add-entrega'),
       fRecogidaRaeeCheck: document.getElementById('f-recogida-raee-check'),
       fRecogidaValor: document.getElementById('f-recogida-valor'),
@@ -1359,16 +1360,20 @@
         const c148 = 14.8 / 17.7; // 0.8361
         const c44 = 4.4 / 17.7;   // 0.2486
 
-        // 1. ZONA TIENDA (Sec 1, Col 1: 0 -> 5,9 cm)
-        updateProgress(20, 'Leyendo Tienda Emisora...');
-        const cropTienda = cropRegion(normCanvas, 0.005, 0.04, c59 - 0.01, 0.19, 2.0, true);
-        const resTienda = await worker.recognize(cropTienda);
-
-        // 2. ZONA NÚMERO DE FACTURA (Sec 1, Col 2: 5,9 -> 11,9 cm)
-        // Recorte limpio centrado en los caracteres con contraste suave (binarize = false)
-        // para que ni los dobleces ni los bordes rompan los dígitos de JAQ00X/XXXXXX
-        updateProgress(32, 'Leyendo Número de Factura (JAQ00X/XXXXXX)...');
-        const cropFactura = cropRegion(normCanvas, c59 + 0.02, 0.082, (c119 - c59) - 0.04, 0.142, 2.2, false);
+        // 1. ZONA NÚMERO DE FACTURA (Sec 1, Col 2: 5,9 -> 11,9 cm)
+        // Recorte al 90% de la celda para visualizar completa tanto la factura como el código de operación
+        updateProgress(25, 'Leyendo Número de Factura (JAQ00X/XXXXXX)...');
+        const col2Width = c119 - c59;
+        const sec1Height = 0.24;
+        const cropFactura = cropRegion(
+          normCanvas,
+          c59 + col2Width * 0.05,
+          sec1Height * 0.05,
+          col2Width * 0.90,
+          sec1Height * 0.90,
+          2.2,
+          false
+        );
         DOM.invoiceCropPreviewBox.classList.remove('hidden');
         DOM.invoiceCropCanvas.width = cropFactura.width;
         DOM.invoiceCropCanvas.height = cropFactura.height;
@@ -1423,20 +1428,30 @@
         DOM.locationCropCanvas.getContext('2d').drawImage(cropUbicacion, 0, 0);
         const resUbicacion = await worker.recognize(cropUbicacion);
 
-        // 7. ZONA TABLA DE SERVICIOS (Sec 3: 0 -> 4,4 cm y 4,4 -> 17,7 cm)
-        updateProgress(93, 'Analizando Tabla de Servicios (Entrega, Recogida RAEE, Renove)...');
-        const cropServicios = cropRegion(normCanvas, 0.004, 0.57, 0.992, 0.42, 2.0, true);
-        const resServicios = await worker.recognize(cropServicios);
+        // 7. ZONA TABLA DE SERVICIOS AISLADA (Sec 3: Columna Tipo 0 -> 4,4 cm y Descripción 4,4 -> 17,7 cm)
+        updateProgress(92, 'Lectura aislada de Servicios (Entregas, Recogida RAEE, Renove)...');
+        const cropServiciosFull = cropRegion(normCanvas, 0.004, 0.57, 0.992, 0.42, 2.1, false);
+        DOM.servicesCropPreviewBox.classList.remove('hidden');
+        DOM.servicesCropCanvas.width = cropServiciosFull.width;
+        DOM.servicesCropCanvas.height = cropServiciosFull.height;
+        DOM.servicesCropCanvas.getContext('2d').drawImage(cropServiciosFull, 0, 0);
+
+        // Lectura aislada de la columna derecha (Descripción del servicio: 4,4 -> 17,7 cm) para máxima nitidez
+        const cropServiciosDesc = cropRegion(normCanvas, c44 + 0.005, 0.57, (1 - c44) - 0.01, 0.42, 2.3, false);
+        await worker.setParameters({ tessedit_pageseg_mode: '6' });
+        const resServiciosFull = await worker.recognize(cropServiciosFull);
+        const resServiciosDesc = await worker.recognize(cropServiciosDesc);
+        await worker.setParameters({ tessedit_pageseg_mode: '3' });
 
         // Parsear y poblar el formulario sin inventar ningún dato
         populateFormFromOcrResults({
-          tiendaRaw: resTienda.data.text,
           facturaRaw: resFactura.data.text,
           fechaRaw: resFecha.data.text,
           idEnvioRaw: resIdEnvio.data.text,
           consumidorRaw: resConsumidor.data.text,
           ubicacionRaw: resUbicacion.data.text,
-          serviciosRaw: resServicios.data.text
+          serviciosRaw: resServiciosFull.data.text,
+          serviciosDescRaw: resServiciosDesc.data.text
         });
 
         updateProgress(100, 'Análisis completado. Verifica los campos.');
@@ -1453,11 +1468,7 @@
      * ============================================================================
      */
     function populateFormFromOcrResults(raw) {
-      // 1. TIENDA EMISORA
-      const tiendaLines = cleanLines(raw.tiendaRaw).filter(l => !/^TIENDA$/i.test(l));
-      DOM.fTienda.value = tiendaLines.join(' · ');
-
-      // 2. NÚMERO DE FACTURA (JAQ00X/XXXXXX)
+      // 1. NÚMERO DE FACTURA (JAQ00X/XXXXXX)
       const facturaNorm = extractAndNormalizeInvoice(raw.facturaRaw);
       DOM.fFactura.value = facturaNorm;
       validateInvoiceField();
@@ -1475,8 +1486,8 @@
       // 6. UBICACIÓN (Dirección en 1 línea limpia + Notas de ubicación)
       parseLocationBlock(raw.ubicacionRaw);
 
-      // 7. TABLA DE SERVICIOS (ENTREGA, RECOGIDA -> RAEE, PLAN RENOVE)
-      parseServicesTable(raw.serviciosRaw);
+      // 7. TABLA DE SERVICIOS (ENTREGA múltiple, RECOGIDA -> RAEE, PLAN RENOVE)
+      parseServicesTable(raw.serviciosRaw, raw.serviciosDescRaw);
     }
 
     function cleanLines(text) {
@@ -1729,49 +1740,96 @@
     }
 
     /**
-     * Parsea la Tercera Sección: Tabla de Servicios
-     * - ENTREGA -> descomponer por '/' -> (código) Tienda / SKU / Producto completo con ref. fábrica
-     * - RECOGIDA -> validar únicamente si aparece RAEE y descartar texto legal posterior
-     * - PLAN RENOVE -> capturar dato específico
+     * Parsea la Tercera Sección: Tabla de Servicios (usando lectura completa y columna aislada de descripción)
+     * - ENTREGA -> soporta múltiples filas de entrega; cada una con (código) Tienda / SKU / Producto + ref. fábrica
+     * - RECOGIDA -> contrasta únicamente con la palabra RAEE; si existe, incluye RAEE e ignora el texto legal posterior
+     * - PLAN RENOVE -> captura el dato específico frente a PLAN RENOVE
      */
-    function parseServicesTable(rawText) {
-      const lines = cleanLines(rawText)
-        .filter(l => !/^(TIPO\s*DE\s*SERVICIO|DESCRIPCI[OÓ]N\s*SERVICIO)/i.test(l));
+    function parseServicesTable(rawFullText, rawDescText) {
+      const cleanServiceLines = (txt) => cleanLines(txt)
+        .filter(l => !/^(TIPO\s*(DE\s*)?SERVICIO|DESCRIPCI[OÓ]N\s*(DEL\s*)?SERVICIO)/i.test(l));
+
+      const fullLines = cleanServiceLines(rawFullText);
+      const descLines = cleanServiceLines(rawDescText);
 
       const entregas = [];
       let hasRaee = false;
       let planRenoveVal = '';
 
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
+      // 1. Extraer TODAS las líneas de ENTREGA desde la columna aislada de descripciones (patrón "(código) TIENDA / SKU / PRODUCTO")
+      // Esto garantiza detectar múltiples entregas consecutivas aunque la columna izquierda solo ponga "Entrega" una vez o en cada fila
+      const deliveryRecordRegex = /\(?\s*(\d{3,5})\s*\)?\s*([^\/]+?)\s*\/\s*(\d{5,9})\s*\/\s*(.+)/;
+
+      for (let i = 0; i < descLines.length; i++) {
+        const line = descLines[i];
         const upper = line.toUpperCase();
 
-        // 1. Detectar fila ENTREGA
-        if (/^ENTREGA\b/i.test(upper)) {
-          let desc = line.replace(/^ENTREGA\s*/i, '').trim();
-          // Si la descripción continúa en la siguiente línea antes de RECOGIDA / PLAN RENOVE
-          if (i + 1 < lines.length && !/^(ENTREGA|RECOGIDA|PLAN\s*RENOVE)\b/i.test(lines[i + 1])) {
-            desc += ' ' + lines[i + 1];
-            i++;
-          }
-          entregas.push(parseEntregaDescription(desc));
+        // Ignorar bloques legales de recogida RAEE
+        if (/\bRAEE\b/.test(upper) || /CONDICIONES\s*RETIRADA/i.test(upper)) {
+          if (/\bRAEE\b/.test(upper)) hasRaee = true;
           continue;
         }
 
-        // 2. Detectar fila RECOGIDA -> solo validar palabra RAEE y descartar texto legal posterior
+        const match = line.match(deliveryRecordRegex);
+        if (match) {
+          let productoTexto = match[4].replace(/\/\s*$/, '').trim();
+          // Si el nombre/referencia del artículo continúa en la línea siguiente antes de otro registro, RAEE o Plan Renove
+          if (
+            i + 1 < descLines.length &&
+            !deliveryRecordRegex.test(descLines[i + 1]) &&
+            !/\b(RAEE|CONDICIONES\s*RETIRADA|PLAN\s*RENOVE)\b/i.test(descLines[i + 1]) &&
+            !/^\(?\d{3,5}\)?/.test(descLines[i + 1])
+          ) {
+            productoTexto += ' ' + descLines[i + 1].replace(/\/\s*$/, '').trim();
+            i++;
+          }
+
+          entregas.push({
+            tiendaCodigo: match[1].trim(),
+            tiendaNombre: match[2].trim(),
+            sku: match[3].trim(),
+            producto: productoTexto
+          });
+        }
+      }
+
+      // 2. Respaldo y extracción de RECOGIDA (RAEE) y PLAN RENOVE combinando lectura completa y columna aislada
+      const allLines = [...fullLines, ...descLines];
+      for (let i = 0; i < allLines.length; i++) {
+        const line = allLines[i];
+        const upper = line.toUpperCase();
+
+        // Respaldo para filas ENTREGA que no tuvieran paréntesis estándar
+        if (entregas.length === 0 && /^ENTREGA\b/i.test(upper)) {
+          let desc = line.replace(/^ENTREGA\s*/i, '').trim();
+          if (i + 1 < allLines.length && !/^(ENTREGA|RECOGIDA|PLAN\s*RENOVE)\b/i.test(allLines[i + 1])) {
+            desc += ' ' + allLines[i + 1];
+            i++;
+          }
+          const parsed = parseEntregaDescription(desc);
+          if (parsed.tiendaCodigo || parsed.sku || parsed.producto) {
+            entregas.push(parsed);
+          }
+          continue;
+        }
+
+        // Regla RECOGIDA: contrastar únicamente con la palabra RAEE e ignorar todo lo demás
         if (/^RECOGIDA\b/i.test(upper) || /\bRAEE\b/.test(upper)) {
-          const combined = line + ' ' + (lines[i + 1] || '');
-          if (/\bRAEE\b/i.test(combined)) {
+          const lookahead = `${line} ${allLines[i + 1] || ''}`;
+          if (/\bRAEE\b/i.test(lookahead)) {
             hasRaee = true;
           }
           continue;
         }
 
-        // 3. Detectar fila PLAN RENOVE
-        if (/^PLAN\s*RENOVE\b/i.test(upper)) {
-          const val = line.replace(/^PLAN\s*RENOVE\s*/i, '').trim();
-          if (val) planRenoveVal = val;
-          continue;
+        // Regla PLAN RENOVE: capturar exclusivamente el dato correspondiente escrito enfrente
+        if (/^PLAN\s*RENOVE\b/i.test(upper) && !planRenoveVal) {
+          const val = line.replace(/^PLAN\s*RENOVE\s*[:\-]?\s*/i, '').trim();
+          if (val && !/^(ENTREGA|RECOGIDA)$/i.test(val)) {
+            planRenoveVal = val;
+          } else if (i + 1 < allLines.length && !/^(ENTREGA|RECOGIDA|PLAN\s*RENOVE)\b/i.test(allLines[i + 1])) {
+            planRenoveVal = allLines[i + 1].trim();
+          }
         }
       }
 
@@ -1933,7 +1991,6 @@
         source: 'PELIKAN_WORTEN_CANARIAS',
         timestamp: new Date().toISOString(),
         cabecera: {
-          tienda: DOM.fTienda.value.trim(),
           numeroFactura: DOM.fFactura.value.trim(),
           facturaValida: validateInvoiceField(),
           fechaPrevista: DOM.fFecha.value,
@@ -1975,7 +2032,6 @@
         `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
         `• FACTURA: ${data.cabecera.numeroFactura || '⚠️ PENDIENTE DE FACTURA'}`,
         `• ID ENVÍO: ${data.identificadorEnvio || '---'}`,
-        `• TIENDA EMISORA: ${data.cabecera.tienda || '---'}`,
         `• FECHA / FRANJA: ${data.cabecera.fechaPrevista || '---'} · ${data.cabecera.franjaHoraria || '---'} (${data.cabecera.tipoServicio || '---'})`,
         ``,
         `👤 CONSUMIDOR`,
@@ -2073,7 +2129,6 @@
      */
     function resetAllForm() {
       stopCamera();
-      DOM.fTienda.value = '';
       DOM.fFactura.value = '';
       DOM.fFecha.value = '';
       DOM.fFranja.value = '';
@@ -2098,6 +2153,7 @@
       DOM.consumerCropPreviewBox.classList.add('hidden');
       DOM.idCropPreviewBox.classList.add('hidden');
       DOM.locationCropPreviewBox.classList.add('hidden');
+      DOM.servicesCropPreviewBox.classList.add('hidden');
       DOM.saturdayHint.classList.add('hidden');
 
       renderEntregasList();
