@@ -1,0 +1,2110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PELIKAN · Escáner OCR Worten Canarias</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tesseract.js v5 para OCR en navegador -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            worten: {
+              red: '#E30613',
+              dark: '#14171F',
+              slate: '#1E2330'
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-red-600 selection:text-white">
+
+  <!-- BARRA SUPERIOR / HEADER -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-slate-800 shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-red-700 flex items-center justify-center shadow-md shadow-red-900/40 shrink-0">
+          <!-- Icono documento/escáner -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 3H5a2 2 0 00-2 2v2m14-4h2a2 2 0 012 2v2M7 21H5a2 2 0 01-2-2v-2m14 4h2a2 2 0 002-2v-2M7 12h10M9 8h6M9 16h4" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">PELIKAN</h1>
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-600/20 text-red-400 border border-red-500/30">
+              Worten Canarias
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Escáner inteligente de documentos de entrega</p>
+        </div>
+      </div>
+
+      <!-- Indicador de modo ORUS / Independiente -->
+      <div class="flex items-center gap-2">
+        <span id="orus-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Conectado a ORUS
+        </span>
+        <button id="btn-reset-all" type="button" class="text-xs font-medium px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          Limpiar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR DE NOTIFICACIONES / TOAST (Sin alert()) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 space-y-6">
+
+    <!-- SECCIÓN 1: ENTRADA DE IMAGEN (CÁMARA EN VIVO + GALERÍA) -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-slate-800 text-red-400 flex items-center justify-center text-xs font-mono">1</span>
+            Captura del Documento PELIKAN
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Encuadra la tabla completa dentro de los márgenes. El sistema recortará y enderezará el documento automáticamente.
+          </p>
+        </div>
+
+        <!-- Botones principales de captura -->
+        <div class="grid grid-cols-2 sm:flex gap-2.5 pt-1 sm:pt-0">
+          <button id="btn-open-camera" type="button" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-red-600 hover:bg-red-500 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-red-900/30 transition cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <circle cx="12" cy="13" r="3" />
+            </svg>
+            <span>Usar Cámara</span>
+          </button>
+
+          <label for="file-input" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-slate-100 font-semibold text-sm border border-slate-700 transition cursor-pointer">
+            <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>Subir Foto</span>
+          </label>
+          <input id="file-input" type="file" accept="image/*" class="hidden" />
+        </div>
+      </div>
+
+      <!-- VISOR DE CÁMARA EN VIVO CON GUÍA DE ENCUADRE -->
+      <div id="camera-panel" class="hidden space-y-3">
+        <div class="relative w-full overflow-hidden rounded-2xl bg-black border-2 border-slate-700 aspect-[4/3] sm:aspect-[16/10]">
+          <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+          <!-- Guía visual superpuesta para encuadrar la tabla PELIKAN (17,7 cm) -->
+          <div class="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-3 sm:p-6">
+            <div class="w-full h-[78%] border-2 border-dashed border-emerald-400/90 rounded-xl relative shadow-[0_0_0_9999px_rgba(2,6,23,0.52)]">
+              <!-- Esquinas reforzadas -->
+              <span class="absolute -top-1 -left-1 w-5 h-5 border-t-4 border-l-4 border-emerald-400 rounded-tl"></span>
+              <span class="absolute -top-1 -right-1 w-5 h-5 border-t-4 border-r-4 border-emerald-400 rounded-tr"></span>
+              <span class="absolute -bottom-1 -left-1 w-5 h-5 border-b-4 border-l-4 border-emerald-400 rounded-bl"></span>
+              <span class="absolute -bottom-1 -right-1 w-5 h-5 border-b-4 border-r-4 border-emerald-400 rounded-br"></span>
+
+              <!-- Marcas de referencia geométrica internas -->
+              <div class="absolute inset-y-0 left-[33.33%] border-l border-emerald-400/35"></div>
+              <div class="absolute inset-y-0 left-[67.23%] border-l border-emerald-400/35"></div>
+
+              <div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-slate-950/90 text-emerald-300 text-[11px] font-medium px-3 py-0.5 rounded-full border border-emerald-500/40 whitespace-nowrap">
+                Alinea los bordes izquierdo y derecho de la tabla dentro del marco
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controles de cámara -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
+          <div class="flex items-center gap-2">
+            <button id="btn-switch-camera" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Cambiar Cámara
+            </button>
+            <select id="camera-select" class="hidden sm:block bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-2.5 py-2 max-w-[200px]"></select>
+          </div>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="btn-close-camera" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+              Cancelar
+            </button>
+            <button id="btn-capture-photo" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg shadow-emerald-900/30 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+              Capturar y Analizar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROGRESO DEL MOTOR OCR Y NORMALIZACIÓN -->
+      <div id="ocr-progress-box" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+          <span id="ocr-status-text" class="font-semibold text-sky-400 flex items-center gap-2">
+            <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            Detectando bordes del documento...
+          </span>
+          <span id="ocr-percent-text" class="font-mono text-slate-400">0%</span>
+        </div>
+        <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+          <div id="ocr-progress-bar" class="bg-gradient-to-r from-red-500 via-amber-400 to-emerald-400 h-full w-0 transition-all duration-200"></div>
+        </div>
+      </div>
+
+      <!-- VISTA PREVIA DE LA TABLA NORMALIZADA + REJILLA GEOMÉTRICA -->
+      <div id="preview-wrapper" class="hidden space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-semibold text-slate-300 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Documento encuadrado (ajusta las esquinas si alguna línea no coincide)
+          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-open-adjuster" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[11px] font-semibold">
+              Ajustar Encuadre Manual
+            </button>
+            <button id="btn-toggle-grid" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px]">
+              Ocultar/Ver Guías
+            </button>
+            <button id="btn-reprocess" type="button" class="px-2.5 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 text-[11px] font-semibold">
+              Re-escanear OCR
+            </button>
+          </div>
+        </div>
+
+        <!-- EDITOR INTERACTIVO DE ENCUADRE CON 4 ESQUINAS Y LÍNEAS GUÍA -->
+        <div id="adjuster-panel" class="hidden bg-slate-950 border-2 border-amber-500/60 rounded-xl p-3 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-amber-300">Ajuste Manual de Esquinas de la Tabla</p>
+              <p class="text-[11px] text-slate-400">Arrastra los 4 manejadores circulares hasta que las líneas coincidan con la tabla del papel.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-auto-detect-bounds" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs">
+                Auto-detectar
+              </button>
+              <button id="btn-apply-adjust" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">
+                Aplicar y Leer OCR
+              </button>
+            </div>
+          </div>
+
+          <div class="relative w-full overflow-hidden rounded-lg border border-slate-700 bg-black touch-none select-none">
+            <canvas id="adjuster-canvas" class="w-full h-auto block cursor-crosshair"></canvas>
+          </div>
+        </div>
+
+        <div class="relative rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
+          <canvas id="normalized-canvas" class="w-full h-auto block"></canvas>
+          <canvas id="overlay-canvas" class="w-full h-full absolute inset-0 pointer-events-none"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ALERTA CRÍTICA DE NÚMERO DE FACTURA -->
+    <div id="invoice-alert" class="rounded-2xl bg-red-950/80 border-2 border-red-500 p-4 flex items-start gap-3.5 shadow-lg shadow-red-950/50">
+      <div class="w-9 h-9 rounded-xl bg-red-600/30 border border-red-500/50 flex items-center justify-center shrink-0 mt-0.5">
+        <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <div class="flex-1">
+        <h3 class="text-sm font-bold text-red-200">ATENCIÓN: Falta el Número de Factura (JAQ00X/XXXXXX)</h3>
+        <p class="text-xs text-red-300/90 mt-0.5 leading-relaxed">
+          Sin número de factura válido asociado, el documento <strong>PELIKAN queda sin cerrar y el envío no se producirá</strong>. Verifica la foto o introdúcelo manualmente antes de confirmar.
+        </p>
+      </div>
+    </div>
+
+    <!-- SECCIÓN 2: FORMULARIO EDITABLE ESTRUCTURADO -->
+    <form id="pelikan-form" class="space-y-5" autocomplete="off">
+
+      <!-- BLOQUE A: CABECERA DE OPERACIÓN -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-slate-800 text-amber-400 flex items-center justify-center text-xs font-mono">A</span>
+            Cabecera de Operación
+          </h2>
+          <span class="text-[11px] text-slate-400">Datos generales del pedido</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Columna 1: TIENDA -->
+          <div class="space-y-1.5">
+            <label for="f-tienda" class="block text-xs font-semibold text-slate-300">
+              Tienda Emisora
+            </label>
+            <textarea id="f-tienda" rows="2" placeholder="Ej. Atlántico · C.C. Atlántico Vecindario"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 px-3 py-2 text-sm text-white placeholder-slate-600 transition"></textarea>
+          </div>
+
+          <!-- Columna 2: NÚMERO DE FACTURA -->
+          <div class="space-y-1.5">
+            <label for="f-factura" class="block text-xs font-semibold text-slate-300 flex items-center justify-between">
+              <span>Número de Factura / Op. <span class="text-red-400">*</span></span>
+              <span id="factura-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">REQUERIDO</span>
+            </label>
+            <input id="f-factura" type="text" placeholder="JAQ00X/XXXXXX [Cód. Op.]"
+              class="w-full rounded-xl bg-slate-950 border-2 border-red-500/70 focus:border-red-400 px-3 py-2.5 text-base font-mono font-bold tracking-wider text-white uppercase placeholder-slate-600 transition" />
+            <p class="text-[11px] text-slate-400">Formato: <span class="font-mono text-slate-300">JAQ004/024173</span> + código de operación adicional si existe</p>
+            <!-- Recorte visual aislado de Factura -->
+            <div id="invoice-crop-preview-box" class="hidden pt-1">
+              <p class="text-[10px] text-slate-500 mb-1">Recorte original (Factura / Op.):</p>
+              <canvas id="invoice-crop-canvas" class="w-full h-12 object-contain rounded bg-white/95 border border-slate-700"></canvas>
+            </div>
+          </div>
+
+          <!-- Columna 3: FECHA, FRANJA HORARIA Y TIPO DE SERVICIO -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-1 gap-2.5 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+            <div>
+              <label for="f-fecha" class="block text-[11px] font-semibold text-slate-400 uppercase">Fecha Prevista</label>
+              <input id="f-fecha" type="date"
+                class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-1.5 text-sm text-white font-mono" />
+            </div>
+
+            <div>
+              <label for="f-franja" class="block text-[11px] font-semibold text-slate-400 uppercase">Franja Horaria</label>
+              <select id="f-franja"
+                class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-1.5 text-sm text-white">
+                <option value="">-- Sin determinar --</option>
+                <option value="09:00 - 15:00 (MAÑANA)">09:00 - 15:00 (MAÑANA)</option>
+                <option value="15:00 - 20:00 (TARDE)">15:00 - 20:00 (TARDE)</option>
+              </select>
+              <p id="saturday-hint" class="hidden text-[10px] text-amber-400 mt-1">Sábado detectado: solo reparto de MAÑANA.</p>
+            </div>
+
+            <div>
+              <label for="f-tipo-operacion" class="block text-[11px] font-semibold text-slate-400 uppercase">Tipo de Servicio</label>
+              <select id="f-tipo-operacion"
+                class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-1.5 text-sm text-white">
+                <option value="">-- Sin determinar --</option>
+                <option value="STANDARD">STANDARD</option>
+                <option value="EXPRESS">EXPRESS</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOQUE B: CONSUMIDOR, IDENTIFICADOR ENVÍO Y UBICACIÓN -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-slate-800 text-emerald-400 flex items-center justify-center text-xs font-mono">B</span>
+            Consumidor, Identificador y Ubicación
+          </h2>
+          <span class="text-[11px] text-slate-400">Lectura aislada por bloques</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Columna 1: DATOS DEL CONSUMIDOR + NOTAS -->
+          <div class="flex flex-col justify-between space-y-3 bg-slate-950/50 p-3.5 rounded-xl border border-slate-800">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">Datos del Consumidor</h3>
+                <span class="text-[10px] font-mono bg-sky-500/10 text-sky-300 px-2 py-0.5 rounded border border-sky-500/20">
+                  OCR AISLADO
+                </span>
+              </div>
+
+              <div>
+                <label for="f-cliente-nombre" class="block text-xs text-slate-400 mb-1">Nombre completo</label>
+                <input id="f-cliente-nombre" type="text" placeholder="Nombre y apellidos"
+                  class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-3 py-2 text-sm text-white" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="f-cliente-dni" class="block text-xs text-slate-400 mb-1 flex items-center justify-between">
+                    <span>DNI / NIE</span>
+                    <span id="dni-status" class="text-[10px] font-mono text-slate-500"></span>
+                  </label>
+                  <input id="f-cliente-dni" type="text" placeholder="12345678Z / X1234567L"
+                    class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-2 text-sm font-mono uppercase text-white" />
+                </div>
+
+                <div>
+                  <label for="f-cliente-telefono" class="block text-xs text-slate-400 mb-1">Teléfono(s)</label>
+                  <input id="f-cliente-telefono" type="text" placeholder="600000000"
+                    class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-2 text-sm font-mono text-white" />
+                </div>
+              </div>
+
+              <div>
+                <label for="f-notas-consumidor" class="block text-xs text-slate-400 mb-1">Notas Consumidor</label>
+                <input id="f-notas-consumidor" type="text" placeholder="Sin notas adicionales"
+                  class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-3 py-1.5 text-xs text-slate-200" />
+              </div>
+            </div>
+
+            <!-- Recorte visual aislado de Datos del Consumidor -->
+            <div id="consumer-crop-preview-box" class="hidden pt-2 border-t border-slate-800/80">
+              <p class="text-[10px] text-slate-500 mb-1">Recorte original (Consumidor):</p>
+              <canvas id="consumer-crop-canvas" class="w-full h-16 object-contain rounded bg-white/95 border border-slate-700"></canvas>
+            </div>
+          </div>
+
+          <!-- Columna 2: IDENTIFICADOR DE ENVÍO (Aislado de alta nitidez) -->
+          <div class="flex flex-col justify-between bg-gradient-to-b from-slate-950 to-slate-900 p-4 rounded-xl border-2 border-emerald-500/30">
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Identificador de Envío</h3>
+                <span class="text-[10px] font-mono bg-emerald-500/10 text-emerald-300 px-2 py-0.5 rounded border border-emerald-500/20">
+                  OCR AISLADO
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Código alfanumérico único de expedición Pelikan</p>
+            </div>
+
+            <div class="my-4">
+              <input id="f-identificador-envio" type="text" placeholder="EJ. LTRYSH24"
+                class="w-full text-center rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 px-3 py-4 text-2xl sm:text-3xl font-mono font-extrabold tracking-[0.18em] text-emerald-300 uppercase placeholder-slate-700" />
+            </div>
+
+            <!-- Mini vista previa del recorte aislado del identificador -->
+            <div id="id-crop-preview-box" class="hidden pt-2 border-t border-slate-800/80">
+              <p class="text-[10px] text-slate-500 mb-1">Recorte original (Identificador):</p>
+              <canvas id="id-crop-canvas" class="w-full h-16 object-contain rounded bg-white/95 border border-slate-700"></canvas>
+            </div>
+          </div>
+
+          <!-- Columna 3: DATOS DE UBICACIÓN + NOTAS DE UBICACIÓN -->
+          <div class="flex flex-col justify-between space-y-3 bg-slate-950/50 p-3.5 rounded-xl border border-slate-800">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Datos de Ubicación</h3>
+                <span class="text-[10px] font-mono bg-amber-500/10 text-amber-300 px-2 py-0.5 rounded border border-amber-500/20">
+                  OCR AISLADO
+                </span>
+              </div>
+
+              <div>
+                <label for="f-direccion" class="block text-xs text-slate-400 mb-1">Dirección completa de envío</label>
+                <textarea id="f-direccion" rows="3" placeholder="Calle, número, piso/bungalow, CP, localidad..."
+                  class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-3 py-2 text-sm text-white leading-snug"></textarea>
+              </div>
+
+              <div>
+                <label for="f-notas-ubicacion" class="block text-xs text-slate-400 mb-1">Notas de Ubicación</label>
+                <textarea id="f-notas-ubicacion" rows="2" placeholder="Indicaciones de entrega o acceso..."
+                  class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-3 py-1.5 text-xs text-slate-200"></textarea>
+              </div>
+            </div>
+
+            <!-- Recorte visual aislado de Datos de Ubicación -->
+            <div id="location-crop-preview-box" class="hidden pt-2 border-t border-slate-800/80">
+              <p class="text-[10px] text-slate-500 mb-1">Recorte original (Ubicación):</p>
+              <canvas id="location-crop-canvas" class="w-full h-16 object-contain rounded bg-white/95 border border-slate-700"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOQUE C: TABLA DE SERVICIOS (ENTREGA, RECOGIDA RAEE, PLAN RENOVE) -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-slate-800 text-sky-400 flex items-center justify-center text-xs font-mono">C</span>
+              Tabla de Servicios
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Desglose de Entrega, Recogida (RAEE) y Plan Renove.</p>
+          </div>
+
+          <button id="btn-add-entrega" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+            + Añadir Línea de Entrega
+          </button>
+        </div>
+
+        <!-- Lista dinámica de filas ENTREGA -->
+        <div id="entregas-container" class="space-y-3">
+          <!-- Se rellena dinámicamente -->
+        </div>
+
+        <!-- Fila RECOGIDA (RAEE) y PLAN RENOVE -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+          <!-- RECOGIDA / RAEE -->
+          <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Servicio: RECOGIDA</span>
+              <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                <input id="f-recogida-raee-check" type="checkbox" class="w-4 h-4 rounded accent-purple-500" />
+                <span>Retirada RAEE</span>
+              </label>
+            </div>
+            <input id="f-recogida-valor" type="text" readonly placeholder="Sin recogida RAEE detectada"
+              class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm font-mono font-bold text-purple-300" />
+            <p class="text-[11px] text-slate-500">Se filtra automáticamente el texto legal posterior a RAEE.</p>
+          </div>
+
+          <!-- PLAN RENOVE -->
+          <div class="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-400">Servicio: PLAN RENOVE</span>
+              <span class="text-[11px] text-slate-500">Detalle asociado</span>
+            </div>
+            <input id="f-plan-renove" type="text" placeholder="Vacío si no aplica Plan Renove"
+              class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-teal-500 px-3 py-2 text-sm text-white" />
+            <p class="text-[11px] text-slate-500">Dato específico escrito frente a PLAN RENOVE.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACCIONES FINALES: COPIAR RESUMEN + ENVIAR A ORUS -->
+      <div class="sticky bottom-3 z-30 bg-slate-900/95 backdrop-blur border border-slate-700 rounded-2xl p-3 sm:p-4 shadow-2xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="text-xs text-slate-400 hidden md:block">
+          Verifica todos los campos antes de exportar o devolver a <strong class="text-slate-200">ORUS</strong>.
+        </div>
+
+        <div class="grid grid-cols-1 sm:flex items-center gap-2.5 w-full sm:w-auto sm:ml-auto">
+          <button id="btn-copy-summary" type="button" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-slate-100 font-semibold text-sm border border-slate-600 flex items-center justify-center gap-2 transition cursor-pointer">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            <span>Copiar Resumen Estructurado</span>
+          </button>
+
+          <button id="btn-send-orus" type="button" class="px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span id="btn-send-orus-label">Confirmar y Enviar a ORUS</span>
+          </button>
+        </div>
+      </div>
+
+    </form>
+  </main>
+
+  <!-- Canvas ocultos auxiliares para procesamiento de imagen -->
+  <canvas id="work-canvas" class="hidden"></canvas>
+
+  <script>
+    /**
+     * ============================================================================
+     * APLICACIÓN PELIKAN · WORTEN CANARIAS
+     * Motor de normalización geométrica (17,7 cm) + OCR por zonas aisladas
+     * ============================================================================
+     */
+
+    // Estado global de la aplicación
+    const AppState = {
+      stream: null,
+      videoDevices: [],
+      currentDeviceIndex: 0,
+      facingMode: 'environment',
+      sourceCanvas: null,
+      normalizedCanvas: null,
+      showGrid: true,
+      isProcessing: false,
+      returnUrl: null,
+      hasOpener: false,
+      // 4 esquinas normalizadas [0..1] sobre la imagen original: TL, TR, BR, BL
+      corners: [
+        { x: 0.04, y: 0.08 },
+        { x: 0.96, y: 0.08 },
+        { x: 0.96, y: 0.78 },
+        { x: 0.04, y: 0.78 }
+      ],
+      draggingCornerIndex: -1,
+      entregas: [
+        { tiendaCodigo: '', tiendaNombre: '', sku: '', producto: '' }
+      ]
+    };
+
+    // Referencias DOM principales
+    const DOM = {
+      orusBadge: document.getElementById('orus-badge'),
+      btnResetAll: document.getElementById('btn-reset-all'),
+      btnOpenCamera: document.getElementById('btn-open-camera'),
+      btnCloseCamera: document.getElementById('btn-close-camera'),
+      btnSwitchCamera: document.getElementById('btn-switch-camera'),
+      cameraSelect: document.getElementById('camera-select'),
+      btnCapturePhoto: document.getElementById('btn-capture-photo'),
+      cameraPanel: document.getElementById('camera-panel'),
+      cameraVideo: document.getElementById('camera-video'),
+      fileInput: document.getElementById('file-input'),
+
+      ocrProgressBox: document.getElementById('ocr-progress-box'),
+      ocrStatusText: document.getElementById('ocr-status-text'),
+      ocrPercentText: document.getElementById('ocr-percent-text'),
+      ocrProgressBar: document.getElementById('ocr-progress-bar'),
+
+      previewWrapper: document.getElementById('preview-wrapper'),
+      adjusterPanel: document.getElementById('adjuster-panel'),
+      adjusterCanvas: document.getElementById('adjuster-canvas'),
+      btnOpenAdjuster: document.getElementById('btn-open-adjuster'),
+      btnAutoDetectBounds: document.getElementById('btn-auto-detect-bounds'),
+      btnApplyAdjust: document.getElementById('btn-apply-adjust'),
+      normalizedCanvas: document.getElementById('normalized-canvas'),
+      overlayCanvas: document.getElementById('overlay-canvas'),
+      btnToggleGrid: document.getElementById('btn-toggle-grid'),
+      btnReprocess: document.getElementById('btn-reprocess'),
+      workCanvas: document.getElementById('work-canvas'),
+
+      invoiceAlert: document.getElementById('invoice-alert'),
+      facturaBadge: document.getElementById('factura-badge'),
+      fTienda: document.getElementById('f-tienda'),
+      fFactura: document.getElementById('f-factura'),
+      invoiceCropPreviewBox: document.getElementById('invoice-crop-preview-box'),
+      invoiceCropCanvas: document.getElementById('invoice-crop-canvas'),
+      fFecha: document.getElementById('f-fecha'),
+      fFranja: document.getElementById('f-franja'),
+      saturdayHint: document.getElementById('saturday-hint'),
+      fTipoOperacion: document.getElementById('f-tipo-operacion'),
+
+      fClienteNombre: document.getElementById('f-cliente-nombre'),
+      fClienteDni: document.getElementById('f-cliente-dni'),
+      dniStatus: document.getElementById('dni-status'),
+      fClienteTelefono: document.getElementById('f-cliente-telefono'),
+      fNotasConsumidor: document.getElementById('f-notas-consumidor'),
+      consumerCropPreviewBox: document.getElementById('consumer-crop-preview-box'),
+      consumerCropCanvas: document.getElementById('consumer-crop-canvas'),
+      fIdentificadorEnvio: document.getElementById('f-identificador-envio'),
+      idCropPreviewBox: document.getElementById('id-crop-preview-box'),
+      idCropCanvas: document.getElementById('id-crop-canvas'),
+      fDireccion: document.getElementById('f-direccion'),
+      fNotasUbicacion: document.getElementById('f-notas-ubicacion'),
+      locationCropPreviewBox: document.getElementById('location-crop-preview-box'),
+      locationCropCanvas: document.getElementById('location-crop-canvas'),
+
+      entregasContainer: document.getElementById('entregas-container'),
+      btnAddEntrega: document.getElementById('btn-add-entrega'),
+      fRecogidaRaeeCheck: document.getElementById('f-recogida-raee-check'),
+      fRecogidaValor: document.getElementById('f-recogida-valor'),
+      fPlanRenove: document.getElementById('f-plan-renove'),
+
+      btnCopySummary: document.getElementById('btn-copy-summary'),
+      btnSendOrus: document.getElementById('btn-send-orus'),
+      btnSendOrusLabel: document.getElementById('btn-send-orus-label'),
+      toastContainer: document.getElementById('toast-container')
+    };
+
+    /**
+     * Sistema de notificaciones visuales (reemplazo seguro de alert())
+     */
+    function showToast(message, type = 'info') {
+      const colors = {
+        info: 'bg-slate-900 border-sky-500/60 text-sky-100',
+        success: 'bg-emerald-950/95 border-emerald-500 text-emerald-100',
+        warning: 'bg-amber-950/95 border-amber-500 text-amber-100',
+        error: 'bg-red-950/95 border-red-500 text-red-100'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs sm:text-sm font-medium shadow-2xl transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      DOM.toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    /**
+     * Inicialización al cargar la página
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      detectOrusIntegration();
+      renderEntregasList();
+      validateInvoiceField();
+      bindEvents();
+    });
+
+    /**
+     * Detecta si PELIKAN fue abierta desde ORUS (window.opener o ?returnUrl=...)
+     */
+    function detectOrusIntegration() {
+      const params = new URLSearchParams(window.location.search);
+      const returnUrl = params.get('returnUrl');
+      if (returnUrl) {
+        AppState.returnUrl = returnUrl;
+      }
+      if (window.opener && !window.opener.closed) {
+        AppState.hasOpener = true;
+      }
+
+      if (AppState.returnUrl || AppState.hasOpener) {
+        DOM.orusBadge.classList.remove('hidden');
+        DOM.btnSendOrusLabel.textContent = 'Devolver Datos a ORUS';
+      }
+    }
+
+    /**
+     * Registra todos los eventos de interfaz, cámara, carga de imagen y validación
+     */
+    function bindEvents() {
+      // Cámara en vivo
+      DOM.btnOpenCamera.addEventListener('click', () => startCamera());
+      DOM.btnCloseCamera.addEventListener('click', stopCamera);
+      DOM.btnSwitchCamera.addEventListener('click', switchCamera);
+      DOM.cameraSelect.addEventListener('change', (e) => {
+        if (e.target.value) startCamera(e.target.value);
+      });
+      DOM.btnCapturePhoto.addEventListener('click', captureFromCamera);
+
+      // Subida de foto desde galería/archivo
+      DOM.fileInput.addEventListener('change', handleFileUpload);
+
+      // Controles de previsualización y ajuste manual
+      DOM.btnToggleGrid.addEventListener('click', () => {
+        AppState.showGrid = !AppState.showGrid;
+        drawGeometricOverlay();
+      });
+      DOM.btnOpenAdjuster.addEventListener('click', () => {
+        if (!AppState.sourceCanvas) return;
+        DOM.adjusterPanel.classList.toggle('hidden');
+        if (!DOM.adjusterPanel.classList.contains('hidden')) {
+          renderAdjusterCanvas();
+        }
+      });
+      DOM.btnAutoDetectBounds.addEventListener('click', () => {
+        if (!AppState.sourceCanvas) return;
+        const bounds = detectPelikanTableBounds(AppState.sourceCanvas);
+        setCornersFromBounds(AppState.sourceCanvas, bounds);
+        renderAdjusterCanvas();
+        showToast('Bordes auto-detectados restablecidos.', 'info');
+      });
+      DOM.btnApplyAdjust.addEventListener('click', async () => {
+        if (!AppState.sourceCanvas) return;
+        DOM.adjusterPanel.classList.add('hidden');
+        const warped = warpPerspectiveToStandardWidth(AppState.sourceCanvas, AppState.corners);
+        AppState.normalizedCanvas = warped;
+        drawGeometricOverlay();
+        await runPelikanOcrPipeline(warped);
+      });
+      DOM.btnReprocess.addEventListener('click', () => {
+        if (AppState.normalizedCanvas) {
+          runPelikanOcrPipeline(AppState.normalizedCanvas);
+        }
+      });
+
+      bindAdjusterPointerEvents();
+
+      // Validación en tiempo real de Factura, DNI y Fecha
+      DOM.fFactura.addEventListener('input', () => {
+        DOM.fFactura.value = normalizeInvoiceCode(DOM.fFactura.value, false);
+        validateInvoiceField();
+      });
+
+      DOM.fClienteDni.addEventListener('input', () => {
+        DOM.fClienteDni.value = DOM.fClienteDni.value.toUpperCase().replace(/[^0-9A-Z]/g, '');
+        validateDniNieField();
+      });
+
+      DOM.fFecha.addEventListener('change', checkSaturdayRule);
+
+      // Gestión de filas de entrega y recogida
+      DOM.btnAddEntrega.addEventListener('click', () => {
+        AppState.entregas.push({ tiendaCodigo: '', tiendaNombre: '', sku: '', producto: '' });
+        renderEntregasList();
+      });
+
+      DOM.fRecogidaRaeeCheck.addEventListener('change', () => {
+        DOM.fRecogidaValor.value = DOM.fRecogidaRaeeCheck.checked ? 'RAEE' : '';
+      });
+
+      // Exportación y limpieza
+      DOM.btnCopySummary.addEventListener('click', copyStructuredSummary);
+      DOM.btnSendOrus.addEventListener('click', sendDataToOrus);
+      DOM.btnResetAll.addEventListener('click', resetAllForm);
+    }
+
+    /**
+     * ============================================================================
+     * MÓDULO 1: CÁMARA EN VIVO (getUserMedia) Y CARGA DE ARCHIVO
+     * ============================================================================
+     */
+    async function startCamera(deviceId = null) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Este navegador no soporta acceso directo a cámara. Usa "Subir Foto".', 'error');
+        return;
+      }
+
+      stopCamera();
+
+      try {
+        const constraints = {
+          audio: false,
+          video: deviceId
+            ? { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+            : { facingMode: { ideal: AppState.facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+        };
+
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        AppState.stream = stream;
+        DOM.cameraVideo.srcObject = stream;
+        DOM.cameraPanel.classList.remove('hidden');
+
+        // Enumerar cámaras disponibles para selector frontal/trasera
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        AppState.videoDevices = devices.filter(d => d.kind === 'videoinput');
+        populateCameraSelect();
+      } catch (err) {
+        console.error('Error cámara:', err);
+        showToast('Permiso de cámara denegado o cámara no disponible. Puedes subir una foto.', 'error');
+      }
+    }
+
+    function populateCameraSelect() {
+      DOM.cameraSelect.innerHTML = '';
+      AppState.videoDevices.forEach((dev, idx) => {
+        const opt = document.createElement('option');
+        opt.value = dev.deviceId;
+        opt.textContent = dev.label || `Cámara ${idx + 1}`;
+        DOM.cameraSelect.appendChild(opt);
+      });
+    }
+
+    async function switchCamera() {
+      if (AppState.videoDevices.length > 1) {
+        AppState.currentDeviceIndex = (AppState.currentDeviceIndex + 1) % AppState.videoDevices.length;
+        const nextDevice = AppState.videoDevices[AppState.currentDeviceIndex];
+        DOM.cameraSelect.value = nextDevice.deviceId;
+        await startCamera(nextDevice.deviceId);
+      } else {
+        AppState.facingMode = AppState.facingMode === 'environment' ? 'user' : 'environment';
+        await startCamera();
+      }
+    }
+
+    function stopCamera() {
+      if (AppState.stream) {
+        AppState.stream.getTracks().forEach(track => track.stop());
+        AppState.stream = null;
+      }
+      DOM.cameraVideo.srcObject = null;
+      DOM.cameraPanel.classList.add('hidden');
+    }
+
+    function captureFromCamera() {
+      const video = DOM.cameraVideo;
+      if (!video.videoWidth || !video.videoHeight) {
+        showToast('Esperando señal de vídeo de la cámara...', 'warning');
+        return;
+      }
+
+      const canvas = DOM.workCanvas;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      stopCamera();
+      processSourceCanvas(canvas);
+    }
+
+    function handleFileUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = DOM.workCanvas;
+          // Limitar tamaño máximo manteniendo alta resolución para OCR nítido
+          const maxDim = 2200;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          processSourceCanvas(canvas);
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    /**
+     * ============================================================================
+     * MÓDULO 2: DETECCIÓN AUTOMÁTICA DE BORDES DE TABLA Y NORMALIZACIÓN A 17,7 CM
+     * ============================================================================
+     * Detecta los bordes izquierdo (0,0 cm), derecho (17,7 cm), superior e inferior
+     * de la tabla principal mediante proyección de gradientes oscuros (líneas de tabla),
+     * recorta el fondo exterior y escala la tabla a un ancho canónico fijo.
+     */
+    async function processSourceCanvas(sourceCanvas) {
+      if (AppState.isProcessing) return;
+      AppState.isProcessing = true;
+      updateProgress(5, 'Detectando bordes de la tabla principal...');
+
+      try {
+        // Guardar copia íntegra de la imagen importada/capturada para permitir ajuste manual
+        const copyCanvas = document.createElement('canvas');
+        copyCanvas.width = sourceCanvas.width;
+        copyCanvas.height = sourceCanvas.height;
+        copyCanvas.getContext('2d').drawImage(sourceCanvas, 0, 0);
+        AppState.sourceCanvas = copyCanvas;
+
+        const bounds = detectPelikanTableBounds(copyCanvas);
+        setCornersFromBounds(copyCanvas, bounds);
+
+        const normalized = warpPerspectiveToStandardWidth(copyCanvas, AppState.corners);
+
+        AppState.normalizedCanvas = normalized;
+        DOM.previewWrapper.classList.remove('hidden');
+        DOM.adjusterPanel.classList.remove('hidden');
+        renderAdjusterCanvas();
+        drawGeometricOverlay();
+
+        await runPelikanOcrPipeline(normalized);
+      } catch (err) {
+        console.error('Error en procesamiento:', err);
+        showToast('Error al procesar la imagen. Intenta con mejor iluminación o encuadre.', 'error');
+      } finally {
+        AppState.isProcessing = false;
+      }
+    }
+
+    /**
+     * Detecta los bordes exteriores de la tabla principal mediante proyección
+     * de píxeles oscuros (líneas horizontales y verticales de la rejilla PELIKAN).
+     */
+    function detectPelikanTableBounds(canvas) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const imgData = ctx.getImageData(0, 0, w, h).data;
+
+      const rowDark = new Float32Array(h);
+      const colDark = new Float32Array(w);
+
+      for (let y = 0; y < h; y++) {
+        let darkCount = 0;
+        const rowOffset = y * w * 4;
+        for (let x = 0; x < w; x++) {
+          const i = rowOffset + x * 4;
+          const lum = imgData[i] * 0.299 + imgData[i + 1] * 0.587 + imgData[i + 2] * 0.114;
+          if (lum < 128) {
+            darkCount++;
+            colDark[x]++;
+          }
+        }
+        rowDark[y] = darkCount / w;
+      }
+
+      for (let x = 0; x < w; x++) {
+        colDark[x] = colDark[x] / h;
+      }
+
+      // Buscar borde izquierdo (0,0 cm) y derecho (17,7 cm) con densidad de líneas verticales
+      let left = Math.round(w * 0.02);
+      for (let x = Math.round(w * 0.01); x < Math.round(w * 0.25); x++) {
+        if (colDark[x] > 0.14) {
+          left = Math.max(0, x - 4);
+          break;
+        }
+      }
+
+      let right = Math.round(w * 0.98);
+      for (let x = Math.round(w * 0.99); x > Math.round(w * 0.75); x--) {
+        if (colDark[x] > 0.14) {
+          right = Math.min(w, x + 4);
+          break;
+        }
+      }
+
+      // Buscar borde superior de la tabla (donde empiezan las líneas horizontales largas > 45% ancho)
+      let top = Math.round(h * 0.08);
+      for (let y = Math.round(h * 0.05); y < Math.round(h * 0.45); y++) {
+        if (rowDark[y] > 0.45) {
+          top = Math.max(0, y - 4);
+          break;
+        }
+      }
+
+      // Buscar borde inferior de la tabla de servicios
+      let bottom = Math.round(h * 0.78);
+      for (let y = Math.round(h * 0.85); y > Math.round(h * 0.45); y--) {
+        if (rowDark[y] > 0.45) {
+          bottom = Math.min(h, y + 6);
+          break;
+        }
+      }
+
+      // Salvaguarda mínima de dimensiones
+      if (right - left < w * 0.5) {
+        left = Math.round(w * 0.02);
+        right = Math.round(w * 0.98);
+      }
+      if (bottom - top < h * 0.35) {
+        top = Math.round(h * 0.08);
+        bottom = Math.round(h * 0.80);
+      }
+
+      return {
+        x: left,
+        y: top,
+        width: right - left,
+        height: bottom - top
+      };
+    }
+
+    /**
+     * Convierte un rectángulo detectado en 4 esquinas normalizadas [0..1]
+     */
+    function setCornersFromBounds(canvas, bounds) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const x1 = Math.max(0.01, bounds.x / w);
+      const y1 = Math.max(0.01, bounds.y / h);
+      const x2 = Math.min(0.99, (bounds.x + bounds.width) / w);
+      const y2 = Math.min(0.99, (bounds.y + bounds.height) / h);
+
+      AppState.corners = [
+        { x: x1, y: y1 }, // Top-Left (0,0 cm)
+        { x: x2, y: y1 }, // Top-Right (17,7 cm)
+        { x: x2, y: y2 }, // Bottom-Right
+        { x: x1, y: y2 }  // Bottom-Left
+      ];
+    }
+
+    /**
+     * Renderiza la imagen original con los 4 manejadores arrastrables y las líneas
+     * internas proyectadas (5,9 cm, 11,9 cm y secciones) para ajuste visual preciso.
+     */
+    function renderAdjusterCanvas() {
+      const src = AppState.sourceCanvas;
+      const canvas = DOM.adjusterCanvas;
+      if (!src || !canvas) return;
+
+      canvas.width = src.width;
+      canvas.height = src.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(src, 0, 0);
+
+      const W = canvas.width;
+      const H = canvas.height;
+      const pts = AppState.corners.map(c => ({ x: c.x * W, y: c.y * H }));
+
+      // Oscurecer exterior del polígono seleccionado
+      ctx.save();
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H);
+      ctx.moveTo(pts[0].x, pts[0].y);
+      ctx.lineTo(pts[3].x, pts[3].y);
+      ctx.lineTo(pts[2].x, pts[2].y);
+      ctx.lineTo(pts[1].x, pts[1].y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Contorno principal de la tabla (0 -> 17,7 cm)
+      ctx.strokeStyle = '#10B981';
+      ctx.lineWidth = Math.max(3, W * 0.0025);
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      ctx.lineTo(pts[1].x, pts[1].y);
+      ctx.lineTo(pts[2].x, pts[2].y);
+      ctx.lineTo(pts[3].x, pts[3].y);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Interpolación bilineal auxiliar para dibujar cortes exactos de 5,9 cm y 11,9 cm
+      const lerpPt = (u, v) => {
+        const topX = pts[0].x + (pts[1].x - pts[0].x) * u;
+        const topY = pts[0].y + (pts[1].y - pts[0].y) * u;
+        const botX = pts[3].x + (pts[2].x - pts[3].x) * u;
+        const botY = pts[3].y + (pts[2].y - pts[3].y) * u;
+        return {
+          x: topX + (botX - topX) * v,
+          y: topY + (botY - topY) * v
+        };
+      };
+
+      // Cortes verticales 5,9 cm (0.3333) y 11,9 cm (0.6723)
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+      ctx.setLineDash([12, 8]);
+      [5.9 / 17.7, 11.9 / 17.7].forEach(u => {
+        const pTop = lerpPt(u, 0);
+        const pBot = lerpPt(u, 0.56);
+        ctx.beginPath();
+        ctx.moveTo(pTop.x, pTop.y);
+        ctx.lineTo(pBot.x, pBot.y);
+        ctx.stroke();
+      });
+
+      // Cortes horizontales de las 3 secciones (Cabecera / Consumidor-ID / Servicios)
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+      [0.24, 0.565].forEach(v => {
+        const pLeft = lerpPt(0, v);
+        const pRight = lerpPt(1, v);
+        ctx.beginPath();
+        ctx.moveTo(pLeft.x, pLeft.y);
+        ctx.lineTo(pRight.x, pRight.y);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Dibujar los 4 manejadores circulares en las esquinas
+      const radius = Math.max(16, W * 0.015);
+      const labels = ['Sup-Izq', 'Sup-Der', 'Inf-Der', 'Inf-Izq'];
+      pts.forEach((p, idx) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = AppState.draggingCornerIndex === idx ? '#F59E0B' : '#E30613';
+        ctx.fill();
+        ctx.lineWidth = Math.max(3, W * 0.0025);
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.stroke();
+
+        // Etiqueta de esquina
+        ctx.font = `bold ${Math.max(18, Math.round(W * 0.014))}px Inter, sans-serif`;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.lineWidth = 4;
+        const offsetX = idx === 1 || idx === 2 ? -radius * 3.8 : radius * 1.2;
+        const offsetY = idx === 0 || idx === 1 ? -radius * 0.8 : radius * 1.4;
+        ctx.strokeText(labels[idx], p.x + offsetX, p.y + offsetY);
+        ctx.fillText(labels[idx], p.x + offsetX, p.y + offsetY);
+      });
+    }
+
+    /**
+     * Eventos ratón y táctiles para arrastrar los 4 manejadores de esquina
+     */
+    function bindAdjusterPointerEvents() {
+      const canvas = DOM.adjusterCanvas;
+      if (!canvas) return;
+
+      const getNormalizedPos = (clientX, clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+          y: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
+        };
+      };
+
+      const findClosestCorner = (pos) => {
+        let minDist = 0.08; // Tolerancia amplia para dedo en pantalla móvil
+        let found = -1;
+        AppState.corners.forEach((c, idx) => {
+          const d = Math.hypot(c.x - pos.x, c.y - pos.y);
+          if (d < minDist) {
+            minDist = d;
+            found = idx;
+          }
+        });
+        return found;
+      };
+
+      const onStart = (clientX, clientY) => {
+        const pos = getNormalizedPos(clientX, clientY);
+        AppState.draggingCornerIndex = findClosestCorner(pos);
+        if (AppState.draggingCornerIndex !== -1) {
+          renderAdjusterCanvas();
+        }
+      };
+
+      const onMove = (clientX, clientY) => {
+        if (AppState.draggingCornerIndex === -1) return;
+        const pos = getNormalizedPos(clientX, clientY);
+        AppState.corners[AppState.draggingCornerIndex] = pos;
+        renderAdjusterCanvas();
+      };
+
+      const onEnd = () => {
+        if (AppState.draggingCornerIndex !== -1) {
+          AppState.draggingCornerIndex = -1;
+          renderAdjusterCanvas();
+        }
+      };
+
+      canvas.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onEnd);
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          e.preventDefault();
+          onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (AppState.draggingCornerIndex !== -1 && e.touches.length > 0) {
+          e.preventDefault();
+          onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      window.addEventListener('touchend', onEnd);
+    }
+
+    /**
+     * Endereza (rectificación bilineal / perspectiva) el cuadrilátero definido por las
+     * 4 esquinas al ancho canónico de 1770 px (17,7 cm * 100 px/cm).
+     */
+    function warpPerspectiveToStandardWidth(sourceCanvas, corners) {
+      const W = sourceCanvas.width;
+      const H = sourceCanvas.height;
+      const pts = corners.map(c => ({ x: c.x * W, y: c.y * H }));
+
+      const topWidth = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const botWidth = Math.hypot(pts[2].x - pts[3].x, pts[2].y - pts[3].y);
+      const leftHeight = Math.hypot(pts[3].x - pts[0].x, pts[3].y - pts[0].y);
+      const rightHeight = Math.hypot(pts[2].x - pts[1].x, pts[2].y - pts[1].y);
+
+      const avgWidth = Math.max(100, (topWidth + botWidth) / 2);
+      const avgHeight = Math.max(100, (leftHeight + rightHeight) / 2);
+
+      const TARGET_WIDTH = 1770; // 17,7 cm * 100 px/cm
+      const TARGET_HEIGHT = Math.round(TARGET_WIDTH * (avgHeight / avgWidth));
+
+      const normCanvas = DOM.normalizedCanvas;
+      normCanvas.width = TARGET_WIDTH;
+      normCanvas.height = TARGET_HEIGHT;
+
+      const srcCtx = sourceCanvas.getContext('2d');
+      const srcData = srcCtx.getImageData(0, 0, W, H).data;
+
+      const dstCtx = normCanvas.getContext('2d');
+      const dstImg = dstCtx.createImageData(TARGET_WIDTH, TARGET_HEIGHT);
+      const dstData = dstImg.data;
+
+      // Mapeo bilineal inverso rápido para enderezar inclinación y perspectiva
+      for (let dy = 0; dy < TARGET_HEIGHT; dy++) {
+        const v = dy / (TARGET_HEIGHT - 1);
+        const lx = pts[0].x + (pts[3].x - pts[0].x) * v;
+        const ly = pts[0].y + (pts[3].y - pts[0].y) * v;
+        const rx = pts[1].x + (pts[2].x - pts[1].x) * v;
+        const ry = pts[1].y + (pts[2].y - pts[1].y) * v;
+
+        const rowOffset = dy * TARGET_WIDTH * 4;
+        for (let dx = 0; dx < TARGET_WIDTH; dx++) {
+          const u = dx / (TARGET_WIDTH - 1);
+          const sx = Math.min(W - 1, Math.max(0, Math.round(lx + (rx - lx) * u)));
+          const sy = Math.min(H - 1, Math.max(0, Math.round(ly + (ry - ly) * u)));
+
+          const sIdx = (sy * W + sx) * 4;
+          const dIdx = rowOffset + dx * 4;
+          dstData[dIdx] = srcData[sIdx];
+          dstData[dIdx + 1] = srcData[sIdx + 1];
+          dstData[dIdx + 2] = srcData[sIdx + 2];
+          dstData[dIdx + 3] = 255;
+        }
+      }
+
+      dstCtx.putImageData(dstImg, 0, 0);
+      return normCanvas;
+    }
+
+    /**
+     * Dibuja la rejilla geométrica de verificación sobre la tabla normalizada (17,7 cm)
+     */
+    function drawGeometricOverlay() {
+      const norm = DOM.normalizedCanvas;
+      const overlay = DOM.overlayCanvas;
+      overlay.width = norm.width;
+      overlay.height = norm.height;
+
+      const ctx = overlay.getContext('2d');
+      ctx.clearRect(0, 0, overlay.width, overlay.height);
+      if (!AppState.showGrid) return;
+
+      const W = overlay.width;  // 1770 px (17.7 cm)
+      const H = overlay.height;
+
+      // Cortes horizontales exactos en proporción a 17.7 cm:
+      // 0.0 -> 5.9 cm (33.33%) | 5.9 -> 11.9 cm (67.23%) | 11.9 -> 17.7 cm (100%)
+      // Sección 3: 0.0 -> 4.4 cm (24.86%) | 4.4 -> 17.7 cm
+      const x59 = W * (5.9 / 17.7);
+      const x119 = W * (11.9 / 17.7);
+      const x148 = W * (14.8 / 17.7);
+      const x44 = W * (4.4 / 17.7);
+
+      const ySec1End = H * 0.24;
+      const ySec2Start = H * 0.255;
+      const ySec2End = H * 0.56;
+      const ySec3Start = H * 0.57;
+
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 6]);
+
+      // Sección 1 (Cabecera)
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
+      ctx.strokeRect(2, 2, W - 4, ySec1End);
+      ctx.beginPath();
+      ctx.moveTo(x59, 0); ctx.lineTo(x59, ySec1End);
+      ctx.moveTo(x119, 0); ctx.lineTo(x119, ySec1End);
+      ctx.moveTo(x148, 0); ctx.lineTo(x148, ySec1End);
+      ctx.stroke();
+
+      // Sección 2 (Consumidor, Identificador aislado, Ubicación)
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.9)';
+      ctx.strokeRect(2, ySec2Start, W - 4, ySec2End - ySec2Start);
+      ctx.beginPath();
+      ctx.moveTo(x59, ySec2Start); ctx.lineTo(x59, ySec2End);
+      ctx.moveTo(x119, ySec2Start); ctx.lineTo(x119, ySec2End);
+      ctx.stroke();
+
+      // Resalte especial celda IDENTIFICADOR DE ENVÍO
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+      ctx.fillRect(x59, ySec2Start, x119 - x59, ySec2End - ySec2Start);
+
+      // Sección 3 (Tabla de Servicios)
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+      ctx.strokeRect(2, ySec3Start, W - 4, H - ySec3Start - 2);
+      ctx.beginPath();
+      ctx.moveTo(x44, ySec3Start); ctx.lineTo(x44, H);
+      ctx.stroke();
+    }
+
+    /**
+     * ============================================================================
+     * MÓDULO 3: PIPELINE OCR POR ZONAS GEOMÉTRICAS AISLADAS (TESSERACT.JS)
+     * ============================================================================
+     */
+    function updateProgress(percent, text) {
+      DOM.ocrProgressBox.classList.remove('hidden');
+      DOM.ocrProgressBar.style.width = `${percent}%`;
+      DOM.ocrPercentText.textContent = `${Math.round(percent)}%`;
+      DOM.ocrStatusText.lastChild.textContent = ` ${text}`;
+    }
+
+    /**
+     * Extrae y preprocesa (contraste + binarización adaptativa suave) una sub-región
+     * de la tabla normalizada para maximizar la precisión del OCR.
+     */
+    function cropRegion(canvas, rx, ry, rw, rh, scaleFactor = 2.0, binarize = true) {
+      const sx = Math.max(0, Math.round(canvas.width * rx));
+      const sy = Math.max(0, Math.round(canvas.height * ry));
+      const sw = Math.max(10, Math.round(canvas.width * rw));
+      const sh = Math.max(10, Math.round(canvas.height * rh));
+
+      const out = document.createElement('canvas');
+      out.width = Math.round(sw * scaleFactor);
+      out.height = Math.round(sh * scaleFactor);
+      const ctx = out.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, out.width, out.height);
+
+      const img = ctx.getImageData(0, 0, out.width, out.height);
+      const d = img.data;
+
+      if (binarize) {
+        // Calcular luminancia media local para umbral dinámico
+        let sum = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          sum += d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+        }
+        const mean = sum / (d.length / 4);
+        const thresh = mean * 0.84;
+
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+          // Contraste reforzado manteniendo suavizado anti-aliasing
+          const val = lum < thresh ? Math.max(0, lum * 0.35) : 255;
+          d[i] = d[i + 1] = d[i + 2] = val;
+        }
+      } else {
+        // Escala de grises con realce suave de contraste para conservar trazos finos y dobleces
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+          const contrasted = Math.min(255, Math.max(0, (lum - 128) * 1.35 + 138));
+          d[i] = d[i + 1] = d[i + 2] = contrasted;
+        }
+      }
+
+      ctx.putImageData(img, 0, 0);
+      return out;
+    }
+
+    async function runPelikanOcrPipeline(normCanvas) {
+      updateProgress(10, 'Inicializando motor OCR en navegador...');
+
+      const worker = await Tesseract.createWorker('spa', 1, {
+        logger: () => {}
+      });
+
+      try {
+        // Proporciones horizontales exactas según mapa de 17,7 cm:
+        const c59 = 5.9 / 17.7;   // 0.3333
+        const c119 = 11.9 / 17.7; // 0.6723
+        const c148 = 14.8 / 17.7; // 0.8361
+        const c44 = 4.4 / 17.7;   // 0.2486
+
+        // 1. ZONA TIENDA (Sec 1, Col 1: 0 -> 5,9 cm)
+        updateProgress(20, 'Leyendo Tienda Emisora...');
+        const cropTienda = cropRegion(normCanvas, 0.005, 0.04, c59 - 0.01, 0.19, 2.0, true);
+        const resTienda = await worker.recognize(cropTienda);
+
+        // 2. ZONA NÚMERO DE FACTURA (Sec 1, Col 2: 5,9 -> 11,9 cm)
+        // Recorte limpio centrado en los caracteres con contraste suave (binarize = false)
+        // para que ni los dobleces ni los bordes rompan los dígitos de JAQ00X/XXXXXX
+        updateProgress(32, 'Leyendo Número de Factura (JAQ00X/XXXXXX)...');
+        const cropFactura = cropRegion(normCanvas, c59 + 0.02, 0.082, (c119 - c59) - 0.04, 0.142, 2.2, false);
+        DOM.invoiceCropPreviewBox.classList.remove('hidden');
+        DOM.invoiceCropCanvas.width = cropFactura.width;
+        DOM.invoiceCropCanvas.height = cropFactura.height;
+        DOM.invoiceCropCanvas.getContext('2d').drawImage(cropFactura, 0, 0);
+
+        await worker.setParameters({
+          tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/- ',
+          tessedit_pageseg_mode: '6',
+        });
+        const resFactura = await worker.recognize(cropFactura);
+        await worker.setParameters({
+          tessedit_char_whitelist: '',
+          tessedit_pageseg_mode: '3',
+        });
+
+        // 3. ZONA FECHA, HORA, TIPO DE SERVICIO (Sec 1, Col 3 derecha: 14,8 -> 17,7 cm)
+        updateProgress(44, 'Leyendo Fecha Prevista, Franja y Servicio...');
+        const cropFecha = cropRegion(normCanvas, c148 + 0.004, 0.04, (1 - c148) - 0.008, 0.19, 2.5, true);
+        const resFecha = await worker.recognize(cropFecha);
+
+        // 4. ZONA IDENTIFICADOR DE ENVÍO (Sec 2, Col 2 aislada: 5,9 -> 11,9 cm)
+        // Lectura aislada de alta nitidez exclusivamente sobre la celda del código alfanumérico
+        updateProgress(58, 'Lectura aislada del Identificador de Envío...');
+        const cropIdEnvio = cropRegion(normCanvas, c59 + 0.015, 0.32, (c119 - c59) - 0.03, 0.22, 3.0, true);
+        // Mostrar recorte aislado en UI para auditoría visual
+        DOM.idCropPreviewBox.classList.remove('hidden');
+        DOM.idCropCanvas.width = cropIdEnvio.width;
+        DOM.idCropCanvas.height = cropIdEnvio.height;
+        DOM.idCropCanvas.getContext('2d').drawImage(cropIdEnvio, 0, 0);
+
+        await worker.setParameters({
+          tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+        });
+        const resIdEnvio = await worker.recognize(cropIdEnvio);
+        await worker.setParameters({ tessedit_char_whitelist: '' });
+
+        // 5. ZONA DATOS CONSUMIDOR + NOTAS (Sec 2, Col 1: 0 -> 5,9 cm)
+        updateProgress(72, 'Extrayendo Datos del Consumidor (Nombre, DNI/NIE, Teléfono)...');
+        const cropConsumidor = cropRegion(normCanvas, 0.005, 0.26, c59 - 0.01, 0.30, 2.2, true);
+        DOM.consumerCropPreviewBox.classList.remove('hidden');
+        DOM.consumerCropCanvas.width = cropConsumidor.width;
+        DOM.consumerCropCanvas.height = cropConsumidor.height;
+        DOM.consumerCropCanvas.getContext('2d').drawImage(cropConsumidor, 0, 0);
+        const resConsumidor = await worker.recognize(cropConsumidor);
+
+        // 6. ZONA DATOS DE UBICACIÓN + NOTAS (Sec 2, Col 3: 11,9 -> 17,7 cm)
+        updateProgress(84, 'Extrayendo Dirección y Notas de Ubicación...');
+        const cropUbicacion = cropRegion(normCanvas, c119 + 0.005, 0.26, (1 - c119) - 0.01, 0.30, 2.2, true);
+        DOM.locationCropPreviewBox.classList.remove('hidden');
+        DOM.locationCropCanvas.width = cropUbicacion.width;
+        DOM.locationCropCanvas.height = cropUbicacion.height;
+        DOM.locationCropCanvas.getContext('2d').drawImage(cropUbicacion, 0, 0);
+        const resUbicacion = await worker.recognize(cropUbicacion);
+
+        // 7. ZONA TABLA DE SERVICIOS (Sec 3: 0 -> 4,4 cm y 4,4 -> 17,7 cm)
+        updateProgress(93, 'Analizando Tabla de Servicios (Entrega, Recogida RAEE, Renove)...');
+        const cropServicios = cropRegion(normCanvas, 0.004, 0.57, 0.992, 0.42, 2.0, true);
+        const resServicios = await worker.recognize(cropServicios);
+
+        // Parsear y poblar el formulario sin inventar ningún dato
+        populateFormFromOcrResults({
+          tiendaRaw: resTienda.data.text,
+          facturaRaw: resFactura.data.text,
+          fechaRaw: resFecha.data.text,
+          idEnvioRaw: resIdEnvio.data.text,
+          consumidorRaw: resConsumidor.data.text,
+          ubicacionRaw: resUbicacion.data.text,
+          serviciosRaw: resServicios.data.text
+        });
+
+        updateProgress(100, 'Análisis completado. Verifica los campos.');
+        setTimeout(() => DOM.ocrProgressBox.classList.add('hidden'), 1800);
+        showToast('Documento PELIKAN analizado. Revisa los datos extraídos.', 'success');
+      } finally {
+        await worker.terminate();
+      }
+    }
+
+    /**
+     * ============================================================================
+     * MÓDULO 4: PARSER ESTRICTO SIN INVENCIÓN DE DATOS
+     * ============================================================================
+     */
+    function populateFormFromOcrResults(raw) {
+      // 1. TIENDA EMISORA
+      const tiendaLines = cleanLines(raw.tiendaRaw).filter(l => !/^TIENDA$/i.test(l));
+      DOM.fTienda.value = tiendaLines.join(' · ');
+
+      // 2. NÚMERO DE FACTURA (JAQ00X/XXXXXX)
+      const facturaNorm = extractAndNormalizeInvoice(raw.facturaRaw);
+      DOM.fFactura.value = facturaNorm;
+      validateInvoiceField();
+
+      // 3. FECHA, FRANJA HORARIA Y TIPO DE SERVICIO
+      parseOperationSchedule(raw.fechaRaw);
+
+      // 4. IDENTIFICADOR DE ENVÍO (Celda aislada)
+      const cleanId = extractShipmentId(raw.idEnvioRaw);
+      DOM.fIdentificadorEnvio.value = cleanId;
+
+      // 5. CONSUMIDOR (Nombre, DNI/NIE, Teléfonos, Notas)
+      parseConsumerBlock(raw.consumidorRaw);
+
+      // 6. UBICACIÓN (Dirección en 1 línea limpia + Notas de ubicación)
+      parseLocationBlock(raw.ubicacionRaw);
+
+      // 7. TABLA DE SERVICIOS (ENTREGA, RECOGIDA -> RAEE, PLAN RENOVE)
+      parseServicesTable(raw.serviciosRaw);
+    }
+
+    function cleanLines(text) {
+      return (text || '')
+        .split(/\r?\n/)
+        .map(line => line.replace(/[|¦_]+/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+    }
+
+    /**
+     * Normalización inteligente del Número de Factura JAQ00X/XXXXXX
+     * Captura TODO lo que aparezca en la celda (factura + código de operación adicional si lo hay),
+     * colocando siempre el formato JAQ00X/XXXXXX en primer lugar y el resto a continuación.
+     */
+    function extractAndNormalizeInvoice(rawText) {
+      const cleanedLines = (rawText || '')
+        .toUpperCase()
+        .replace(/N[UÚ]MERO\s*(DE\s*)?FACTURA/gi, '')
+        .split(/\r?\n/)
+        .map(l => l.replace(/[^A-Z0-9\/\\-]/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+      if (cleanedLines.length === 0) return '';
+
+      let normalizedInvoice = '';
+      const extraLines = [];
+
+      // Patrón flexible para reconocer JAQ00X/XXXXXX incluso con distorsiones OCR en JAQ o la barra /
+      const invoiceCoreRegex = /\b([J1IL][A4][Q0OGUWV][0-9OISBUDL]{2,3}\s*[\/\\\-1I|]?\s*[0-9OISBUDL]{5,7})\b/;
+
+      for (const line of cleanedLines) {
+        if (!normalizedInvoice) {
+          const match = line.match(invoiceCoreRegex);
+          if (match) {
+            const compact = match[1].replace(/\s+/g, '');
+            const parts = compact.match(/^([J1IL][A4][Q0OGUWV])([0-9OISBUDL]{2,3})([\/\\\-1I|]?)([0-9OISBUDL]{5,7})$/);
+            if (parts) {
+              let prefixDigits = fixOcrDigits(parts[2]);
+              if (prefixDigits.length === 2) prefixDigits = '0' + prefixDigits;
+              const suffixDigits = fixOcrDigits(parts[4]);
+              normalizedInvoice = `JAQ${prefixDigits}/${suffixDigits}`;
+
+              const restOfLine = line.replace(match[0], '').replace(/\s+/g, ' ').trim();
+              if (restOfLine) extraLines.push(restOfLine);
+              continue;
+            }
+          }
+        }
+
+        // Conservar íntegra cualquier otra línea o código de operación adicional
+        extraLines.push(line);
+      }
+
+      if (normalizedInvoice) {
+        return extraLines.length > 0
+          ? `${normalizedInvoice} ${extraLines.join(' ')}`.trim()
+          : normalizedInvoice;
+      }
+
+      return cleanedLines.join(' ').trim();
+    }
+
+    function normalizeInvoiceCode(val, strict = true) {
+      const up = (val || '').toUpperCase().replace(/[^A-Z0-9\/\- ]/g, '').replace(/\s{2,}/g, ' ');
+      if (!strict) return up;
+      return extractAndNormalizeInvoice(up) || up;
+    }
+
+    function fixOcrDigits(str) {
+      return (str || '')
+        .replace(/[OQDU]/g, '0')
+        .replace(/[IL|]/g, '1')
+        .replace(/Z/g, '2')
+        .replace(/S/g, '5')
+        .replace(/G/g, '6')
+        .replace(/B/g, '8');
+    }
+
+    /**
+     * Parsea Fecha (DD/MM/YYYY), Franja Horaria (MAÑANA / TARDE) y Servicio (STANDARD / EXPRESS)
+     */
+    function parseOperationSchedule(rawText) {
+      const upper = (rawText || '').toUpperCase();
+
+      // Fecha DD/MM/YYYY
+      const dateMatch = upper.match(/(\d{2})[\/\-\.](\d{2})[\/\-\.](\d{4})/);
+      if (dateMatch) {
+        const [, dd, mm, yyyy] = dateMatch;
+        const dNum = parseInt(dd, 10);
+        const mNum = parseInt(mm, 10);
+        if (dNum >= 1 && dNum <= 31 && mNum >= 1 && mNum <= 12) {
+          DOM.fFecha.value = `${yyyy}-${mm}-${dd}`;
+        } else {
+          DOM.fFecha.value = '';
+        }
+      } else {
+        DOM.fFecha.value = '';
+      }
+
+      // Franja horaria
+      if (/09\s*:?\s*00|15\s*:?\s*00\s*$|MA[ÑN]ANA/.test(upper) && !/15\s*:?\s*00\s*[-–]\s*20/.test(upper)) {
+        DOM.fFranja.value = '09:00 - 15:00 (MAÑANA)';
+      } else if (/15\s*:?\s*00\s*[-–]\s*20|20\s*:?\s*00|TARDE/.test(upper)) {
+        DOM.fFranja.value = '15:00 - 20:00 (TARDE)';
+      } else {
+        DOM.fFranja.value = '';
+      }
+
+      checkSaturdayRule();
+
+      // Tipo de servicio (STANDARD / EXPRESS)
+      if (/EXPRESS/.test(upper)) {
+        DOM.fTipoOperacion.value = 'EXPRESS';
+      } else if (/STANDARD|EST[ÁA]NDAR/.test(upper)) {
+        DOM.fTipoOperacion.value = 'STANDARD';
+      } else {
+        DOM.fTipoOperacion.value = '';
+      }
+    }
+
+    /**
+     * Recordatorio: sábados solo es reparto de mañana
+     */
+    function checkSaturdayRule() {
+      const val = DOM.fFecha.value;
+      if (!val) {
+        DOM.saturdayHint.classList.add('hidden');
+        return;
+      }
+      const dateObj = new Date(`${val}T12:00:00`);
+      if (dateObj.getDay() === 6) {
+        DOM.saturdayHint.classList.remove('hidden');
+        if (DOM.fFranja.value === '15:00 - 20:00 (TARDE)') {
+          DOM.fFranja.value = '09:00 - 15:00 (MAÑANA)';
+          showToast('Fecha en sábado: franja ajustada a MAÑANA (09:00 - 15:00).', 'warning');
+        }
+      } else {
+        DOM.saturdayHint.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Extrae el código alfanumérico aislado del Identificador de Envío (ej. LTRYSH24)
+     */
+    function extractShipmentId(rawText) {
+      const cleaned = (rawText || '')
+        .toUpperCase()
+        .replace(/IDENTIFICADOR|ENV[IÍ]O/g, '')
+        .replace(/[^A-Z0-9]/g, '');
+
+      // Los identificadores Pelikan suelen tener entre 6 y 12 caracteres alfanuméricos
+      const match = cleaned.match(/[A-Z0-9]{6,12}/);
+      return match ? match[0] : '';
+    }
+
+    /**
+     * Parsea Datos del Consumidor y Notas Consumidor
+     */
+    function parseConsumerBlock(rawText) {
+      const lines = cleanLines(rawText);
+      const notasIdx = lines.findIndex(l => /NOTAS\s*CONSUMIDOR/i.test(l));
+
+      const dataLines = (notasIdx >= 0 ? lines.slice(0, notasIdx) : lines)
+        .filter(l => !/^DATOS\s*CONSUMIDOR/i.test(l));
+      const notesLines = notasIdx >= 0 ? lines.slice(notasIdx + 1) : [];
+
+      let nombre = '';
+      let dni = '';
+      const phones = [];
+
+      for (const line of dataLines) {
+        // Ignorar correos electrónicos al buscar nombre/teléfono
+        const withoutEmail = line.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '').trim();
+
+        // Buscar DNI (8 dígitos + letra) o NIE ([XYZ] + 7 dígitos + letra)
+        const docMatch = withoutEmail.toUpperCase().match(/\b([XYZ]\d{7}[A-Z]|\d{8}[A-Z])\b/);
+        if (docMatch && !dni) {
+          dni = docMatch[1];
+        }
+
+        // Buscar teléfonos españoles (9 dígitos empezando por 6, 7, 8 o 9)
+        const phoneMatches = withoutEmail.replace(/[\s.-]/g, '').match(/[6789]\d{8}/g);
+        if (phoneMatches) {
+          phoneMatches.forEach(p => {
+            if (!phones.includes(p)) phones.push(p);
+          });
+        }
+
+        // Extraer nombre completo (texto alfabético sin DNI ni teléfono)
+        if (!nombre) {
+          let candidateName = withoutEmail
+            .replace(/\b([XYZ]\d{7}[A-Z]|\d{8}[A-Z])\b/gi, '')
+            .replace(/[0-9\/-]+/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (candidateName.length >= 4 && /[A-ZÁÉÍÓÚÑ]{3,}/i.test(candidateName)) {
+            nombre = candidateName.toUpperCase();
+          }
+        }
+      }
+
+      DOM.fClienteNombre.value = nombre;
+      DOM.fClienteDni.value = dni;
+      validateDniNieField();
+      DOM.fClienteTelefono.value = phones.join(' / ');
+      DOM.fNotasConsumidor.value = notesLines.join(' ');
+    }
+
+    /**
+     * Valida formato de DNI (8 dígitos + letra) o NIE ([XYZ] + 7 dígitos + letra)
+     */
+    function validateDniNieField() {
+      const val = DOM.fClienteDni.value.trim().toUpperCase();
+      if (!val) {
+        DOM.dniStatus.textContent = '';
+        return false;
+      }
+      const isValidFormat = /^([XYZ]\d{7}[A-Z]|\d{8}[A-Z])$/.test(val);
+      if (isValidFormat) {
+        DOM.dniStatus.textContent = 'OK';
+        DOM.dniStatus.className = 'text-[10px] font-mono text-emerald-400 font-bold';
+        return true;
+      } else {
+        DOM.dniStatus.textContent = 'REVISAR';
+        DOM.dniStatus.className = 'text-[10px] font-mono text-amber-400 font-bold';
+        return false;
+      }
+    }
+
+    /**
+     * Parsea Datos de Ubicación (en una sola línea limpia) y Notas de Ubicación
+     */
+    function parseLocationBlock(rawText) {
+      const lines = cleanLines(rawText);
+      const notasIdx = lines.findIndex(l => /NOTAS\s*(DE\s*)?UBICACI[OÓ]N/i.test(l));
+
+      const addressLines = (notasIdx >= 0 ? lines.slice(0, notasIdx) : lines)
+        .filter(l => !/^DATOS\s*(DE\s*)?UBICACI[OÓ]N/i.test(l));
+      const notesLines = notasIdx >= 0 ? lines.slice(notasIdx + 1) : [];
+
+      // Unir dirección en una sola línea limpia
+      const cleanAddress = addressLines
+        .join(', ')
+        .replace(/\s*,\s*,+/g, ',')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      DOM.fDireccion.value = cleanAddress;
+      DOM.fNotasUbicacion.value = notesLines.join(' ').trim();
+    }
+
+    /**
+     * Parsea la Tercera Sección: Tabla de Servicios
+     * - ENTREGA -> descomponer por '/' -> (código) Tienda / SKU / Producto completo con ref. fábrica
+     * - RECOGIDA -> validar únicamente si aparece RAEE y descartar texto legal posterior
+     * - PLAN RENOVE -> capturar dato específico
+     */
+    function parseServicesTable(rawText) {
+      const lines = cleanLines(rawText)
+        .filter(l => !/^(TIPO\s*DE\s*SERVICIO|DESCRIPCI[OÓ]N\s*SERVICIO)/i.test(l));
+
+      const entregas = [];
+      let hasRaee = false;
+      let planRenoveVal = '';
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const upper = line.toUpperCase();
+
+        // 1. Detectar fila ENTREGA
+        if (/^ENTREGA\b/i.test(upper)) {
+          let desc = line.replace(/^ENTREGA\s*/i, '').trim();
+          // Si la descripción continúa en la siguiente línea antes de RECOGIDA / PLAN RENOVE
+          if (i + 1 < lines.length && !/^(ENTREGA|RECOGIDA|PLAN\s*RENOVE)\b/i.test(lines[i + 1])) {
+            desc += ' ' + lines[i + 1];
+            i++;
+          }
+          entregas.push(parseEntregaDescription(desc));
+          continue;
+        }
+
+        // 2. Detectar fila RECOGIDA -> solo validar palabra RAEE y descartar texto legal posterior
+        if (/^RECOGIDA\b/i.test(upper) || /\bRAEE\b/.test(upper)) {
+          const combined = line + ' ' + (lines[i + 1] || '');
+          if (/\bRAEE\b/i.test(combined)) {
+            hasRaee = true;
+          }
+          continue;
+        }
+
+        // 3. Detectar fila PLAN RENOVE
+        if (/^PLAN\s*RENOVE\b/i.test(upper)) {
+          const val = line.replace(/^PLAN\s*RENOVE\s*/i, '').trim();
+          if (val) planRenoveVal = val;
+          continue;
+        }
+      }
+
+      AppState.entregas = entregas.length > 0
+        ? entregas
+        : [{ tiendaCodigo: '', tiendaNombre: '', sku: '', producto: '' }];
+      renderEntregasList();
+
+      DOM.fRecogidaRaeeCheck.checked = hasRaee;
+      DOM.fRecogidaValor.value = hasRaee ? 'RAEE' : '';
+      DOM.fPlanRenove.value = planRenoveVal;
+    }
+
+    /**
+     * Descompone la descripción de ENTREGA separada por '/':
+     * Ej: "(1975) HUB GC / 5935700 / LAVAVAJILLAS BALAY 3VS572BP /"
+     */
+    function parseEntregaDescription(desc) {
+      const parts = desc.split('/').map(p => p.trim()).filter(Boolean);
+      let tiendaCodigo = '';
+      let tiendaNombre = '';
+      let sku = '';
+      let producto = '';
+
+      if (parts.length >= 1) {
+        const storeMatch = parts[0].match(/\((\d+)\)\s*(.+)/);
+        if (storeMatch) {
+          tiendaCodigo = storeMatch[1];
+          tiendaNombre = storeMatch[2].trim();
+        } else {
+          tiendaNombre = parts[0];
+        }
+      }
+
+      if (parts.length >= 2) {
+        const skuDigits = parts[1].replace(/\D/g, '');
+        sku = skuDigits || parts[1];
+      }
+
+      if (parts.length >= 3) {
+        // Mantener íntegro el nombre completo del producto y referencia de fábrica
+        producto = parts.slice(2).join(' / ').trim();
+      }
+
+      return { tiendaCodigo, tiendaNombre, sku, producto };
+    }
+
+    /**
+     * Renderiza las filas editables de ENTREGA en el formulario
+     */
+    function renderEntregasList() {
+      DOM.entregasContainer.innerHTML = '';
+
+      AppState.entregas.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-3';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-400">
+              Entrega #${index + 1}
+            </span>
+            ${AppState.entregas.length > 1 ? `
+              <button type="button" data-remove-idx="${index}" class="text-[11px] text-red-400 hover:text-red-300 font-semibold">
+                Eliminar línea
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] text-slate-400 mb-1">Cód. Origen</label>
+              <input type="text" data-field="tiendaCodigo" data-idx="${index}" value="${escapeHtml(item.tiendaCodigo)}"
+                placeholder="1975 / 6101"
+                class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-2 text-sm font-mono text-white" />
+            </div>
+
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] text-slate-400 mb-1">Tienda / Hub Origen</label>
+              <input type="text" data-field="tiendaNombre" data-idx="${index}" value="${escapeHtml(item.tiendaNombre)}"
+                placeholder="HUB GC / WORTEN ATLÁNTICO"
+                class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-2 text-sm text-white" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] text-slate-400 mb-1">SKU Artículo</label>
+              <input type="text" data-field="sku" data-idx="${index}" value="${escapeHtml(item.sku)}"
+                placeholder="5935700"
+                class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-2 text-sm font-mono text-amber-300" />
+            </div>
+
+            <div class="sm:col-span-5">
+              <label class="block text-[11px] text-slate-400 mb-1">Producto Completo y Referencia Fábrica</label>
+              <input type="text" data-field="producto" data-idx="${index}" value="${escapeHtml(item.producto)}"
+                placeholder="LAVAVAJILLAS BALAY 3VS572BP"
+                class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-sky-500 px-2.5 py-2 text-sm font-semibold text-white" />
+            </div>
+          </div>
+        `;
+        DOM.entregasContainer.appendChild(card);
+      });
+
+      // Listeners de edición en vivo
+      DOM.entregasContainer.querySelectorAll('input[data-field]').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const idx = parseInt(e.target.dataset.idx, 10);
+          const field = e.target.dataset.field;
+          AppState.entregas[idx][field] = e.target.value;
+        });
+      });
+
+      DOM.entregasContainer.querySelectorAll('button[data-remove-idx]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = parseInt(e.target.dataset.removeIdx, 10);
+          AppState.entregas.splice(idx, 1);
+          renderEntregasList();
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return (str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    /**
+     * Valida la presencia y formato del Número de Factura (admitiendo código de operación adicional)
+     * y actualiza la alerta visual roja
+     */
+    function validateInvoiceField() {
+      const val = DOM.fFactura.value.trim();
+      const isValid = /^JAQ\d{3}\/\d{5,7}(\s+.+)?$/.test(val);
+
+      if (isValid) {
+        DOM.invoiceAlert.classList.add('hidden');
+        DOM.fFactura.classList.remove('border-red-500/70');
+        DOM.fFactura.classList.add('border-emerald-500/70');
+        DOM.facturaBadge.textContent = 'VÁLIDA';
+        DOM.facturaBadge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+      } else {
+        DOM.invoiceAlert.classList.remove('hidden');
+        DOM.fFactura.classList.add('border-red-500/70');
+        DOM.fFactura.classList.remove('border-emerald-500/70');
+        DOM.facturaBadge.textContent = 'FALTA FACTURA';
+        DOM.facturaBadge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-red-500/20 text-red-300';
+      }
+      return isValid;
+    }
+
+    /**
+     * ============================================================================
+     * MÓDULO 5: EXPORTACIÓN ESTRUCTURADA E INTEGRACIÓN CON ORUS
+     * ============================================================================
+     */
+    function buildPelikanPayload() {
+      return {
+        source: 'PELIKAN_WORTEN_CANARIAS',
+        timestamp: new Date().toISOString(),
+        cabecera: {
+          tienda: DOM.fTienda.value.trim(),
+          numeroFactura: DOM.fFactura.value.trim(),
+          facturaValida: validateInvoiceField(),
+          fechaPrevista: DOM.fFecha.value,
+          franjaHoraria: DOM.fFranja.value,
+          tipoServicio: DOM.fTipoOperacion.value
+        },
+        consumidor: {
+          nombre: DOM.fClienteNombre.value.trim(),
+          dniNie: DOM.fClienteDni.value.trim(),
+          telefonos: DOM.fClienteTelefono.value.trim(),
+          notas: DOM.fNotasConsumidor.value.trim()
+        },
+        identificadorEnvio: DOM.fIdentificadorEnvio.value.trim(),
+        ubicacion: {
+          direccion: DOM.fDireccion.value.trim(),
+          notas: DOM.fNotasUbicacion.value.trim()
+        },
+        servicios: {
+          entregas: AppState.entregas.map(e => ({
+            tiendaCodigo: e.tiendaCodigo.trim(),
+            tiendaNombre: e.tiendaNombre.trim(),
+            sku: e.sku.trim(),
+            producto: e.producto.trim()
+          })),
+          recogida: DOM.fRecogidaRaeeCheck.checked ? 'RAEE' : '',
+          planRenove: DOM.fPlanRenove.value.trim()
+        }
+      };
+    }
+
+    function formatSummaryText(data) {
+      const entregasTxt = data.servicios.entregas
+        .filter(e => e.sku || e.producto || e.tiendaNombre)
+        .map((e, i) => `  ${i + 1}. (${e.tiendaCodigo || '---'}) ${e.tiendaNombre || '---'} | SKU: ${e.sku || '---'} | ${e.producto || '---'}`)
+        .join('\n') || '  - Sin artículos detallados';
+
+      return [
+        `📦 DOCUMENTO PELIKAN · WORTEN CANARIAS`,
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        `• FACTURA: ${data.cabecera.numeroFactura || '⚠️ PENDIENTE DE FACTURA'}`,
+        `• ID ENVÍO: ${data.identificadorEnvio || '---'}`,
+        `• TIENDA EMISORA: ${data.cabecera.tienda || '---'}`,
+        `• FECHA / FRANJA: ${data.cabecera.fechaPrevista || '---'} · ${data.cabecera.franjaHoraria || '---'} (${data.cabecera.tipoServicio || '---'})`,
+        ``,
+        `👤 CONSUMIDOR`,
+        `• Nombre: ${data.consumidor.nombre || '---'}`,
+        `• DNI/NIE: ${data.consumidor.dniNie || '---'} | Tel: ${data.consumidor.telefonos || '---'}`,
+        data.consumidor.notas ? `• Notas Cliente: ${data.consumidor.notas}` : null,
+        ``,
+        `📍 UBICACIÓN DE ENTREGA`,
+        `• Dirección: ${data.ubicacion.direccion || '---'}`,
+        data.ubicacion.notas ? `• Notas Ubicación: ${data.ubicacion.notas}` : null,
+        ``,
+        `🚚 SERVICIOS`,
+        `• ENTREGA:\n${entregasTxt}`,
+        `• RECOGIDA: ${data.servicios.recogida || 'NO'}`,
+        data.servicios.planRenove ? `• PLAN RENOVE: ${data.servicios.planRenove}` : null
+      ].filter(Boolean).join('\n');
+    }
+
+    /**
+     * Copia el resumen estructurado al portapapeles usando document.execCommand('copy')
+     */
+    function copyStructuredSummary() {
+      const payload = buildPelikanPayload();
+      const summary = formatSummaryText(payload);
+
+      const textArea = document.createElement('textarea');
+      textArea.value = summary;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      document.body.appendChild(textArea);
+      textArea.select();
+
+      try {
+        document.execCommand('copy');
+        showToast('Resumen estructurado PELIKAN copiado al portapapeles.', 'success');
+      } catch (err) {
+        showToast('No se pudo copiar automáticamente. Selecciona el texto manualmente.', 'error');
+      } finally {
+        document.body.removeChild(textArea);
+      }
+    }
+
+    /**
+     * Envía los datos estructurados de vuelta a ORUS mediante window.opener.postMessage
+     * y/o redirección por URL ?returnUrl=... con datos codificados en Base64/JSON.
+     */
+    function sendDataToOrus() {
+      const payload = buildPelikanPayload();
+
+      if (!payload.cabecera.facturaValida) {
+        showToast('⚠️ No hay Número de Factura válido. El Pelikan queda sin cerrar y el envío no se producirá.', 'error');
+        DOM.fFactura.focus();
+        return;
+      }
+
+      const jsonStr = JSON.stringify(payload);
+      const base64Data = btoa(unescape(encodeURIComponent(jsonStr)));
+
+      let sentViaPostMessage = false;
+      if (window.opener && !window.opener.closed) {
+        try {
+          window.opener.postMessage({
+            type: 'PELIKAN_DATA_READY',
+            payload,
+            base64: base64Data
+          }, '*');
+          sentViaPostMessage = true;
+        } catch (err) {
+          console.error('Error postMessage hacia ORUS:', err);
+        }
+      }
+
+      if (AppState.returnUrl) {
+        const separator = AppState.returnUrl.includes('?') ? '&' : '?';
+        const target = `${AppState.returnUrl}${separator}pelikanData=${encodeURIComponent(base64Data)}`;
+        showToast('Redirigiendo a ORUS con los datos de PELIKAN...', 'success');
+        setTimeout(() => {
+          window.location.href = target;
+        }, 500);
+        return;
+      }
+
+      if (sentViaPostMessage) {
+        showToast('Datos enviados correctamente a la ventana principal de ORUS.', 'success');
+        setTimeout(() => window.close(), 900);
+      } else {
+        // Modo independiente: copiar JSON/resumen y notificar
+        copyStructuredSummary();
+        showToast('Modo independiente: Resumen copiado y listo para pegar en ORUS.', 'info');
+      }
+    }
+
+    /**
+     * Reinicia todos los campos del formulario y vistas previas
+     */
+    function resetAllForm() {
+      stopCamera();
+      DOM.fTienda.value = '';
+      DOM.fFactura.value = '';
+      DOM.fFecha.value = '';
+      DOM.fFranja.value = '';
+      DOM.fTipoOperacion.value = '';
+      DOM.fClienteNombre.value = '';
+      DOM.fClienteDni.value = '';
+      DOM.fClienteTelefono.value = '';
+      DOM.fNotasConsumidor.value = '';
+      DOM.fIdentificadorEnvio.value = '';
+      DOM.fDireccion.value = '';
+      DOM.fNotasUbicacion.value = '';
+      DOM.fRecogidaRaeeCheck.checked = false;
+      DOM.fRecogidaValor.value = '';
+      DOM.fPlanRenove.value = '';
+
+      AppState.entregas = [{ tiendaCodigo: '', tiendaNombre: '', sku: '', producto: '' }];
+      AppState.sourceCanvas = null;
+      AppState.normalizedCanvas = null;
+      DOM.previewWrapper.classList.add('hidden');
+      DOM.adjusterPanel.classList.add('hidden');
+      DOM.invoiceCropPreviewBox.classList.add('hidden');
+      DOM.consumerCropPreviewBox.classList.add('hidden');
+      DOM.idCropPreviewBox.classList.add('hidden');
+      DOM.locationCropPreviewBox.classList.add('hidden');
+      DOM.saturdayHint.classList.add('hidden');
+
+      renderEntregasList();
+      validateInvoiceField();
+      validateDniNieField();
+      showToast('Formulario PELIKAN reiniciado.', 'info');
+    }
+  </script>
+</body>
+</html>
